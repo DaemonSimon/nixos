@@ -17,5 +17,6 @@
     ./xremap.nix
     ./flatpak.nix
     ./update.nix
+    ./sunshine.nix
   ];
 }
