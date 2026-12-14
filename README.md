@@ -1,6 +1,6 @@
 # NixOS config
 
-My NixOS configuration for a single laptop. Home Manager runs as a NixOS
+My NixOS configuration for a single desktop PC. Home Manager runs as a NixOS
 module, so one rebuild covers both the system and everything in my home
 directory.
 
@@ -42,6 +42,7 @@ directory.
     │   ├── boot.nix          # systemd-boot, plymouth, quiet console, v4l2loopback fix
     │   ├── desktop.nix       # hyprland, uwsm, greetd
     │   ├── flatpak.nix       # daemon + declarative flatpak apps
+    │   ├── kdeconnect.nix    # KDE Connect package + firewall ports 1714-1764
     │   ├── locale.nix        # timezone, locale, keymap
     │   ├── networking.nix    # networkmanager, tailscale
     │   ├── nix.nix           # flakes, unfree, nix-ld, substituters
@@ -58,6 +59,7 @@ directory.
         ├── fish.nix          # abbreviations
         ├── hypr.nix          # links dotfiles/hypr -> ~/.config/hypr
         ├── hyprshot.nix      # patched screenshot tool
+        ├── kdeconnect.nix    # kdeconnectd + tray icon as user services
         ├── kitty.nix
         ├── lazyvim.nix       # neovim + LazyVim
         ├── packages.nix      # home.packages
@@ -97,6 +99,28 @@ $ cd ~/VMs
 $ quickget macos tahoe
 $ quickemu --vm macos-tahoe.conf
 ```
+
+## Phone (KDE Connect)
+
+Phone and PC talk directly over the local network, no cloud involved.
+`modules/nixos/kdeconnect.nix` installs KDE Connect and opens ports
+1714-1764. `modules/home/kdeconnect.nix` starts the daemon and the tray icon
+as systemd user services, since Hyprland skips XDG autostart.
+
+On the phone, install KDE Connect from F-Droid and grant it *All files
+access*. Without that the PC cannot see `Android/media`, which is where
+WhatsApp keeps its pictures. Pair once from either side, with both devices
+on the same network.
+
+```console
+$ kdeconnect-app                 # pair, browse the phone, send files
+$ kdeconnect-cli --list-devices
+```
+
+*Browse* mounts the phone via sshfs under `/run/user/1000/<device-id>/`,
+which yazi can open too. Anything shared from the phone to KDE Connect
+lands in `~/Downloads`. WhatsApp pictures are in
+`Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/`.
 
 ## Updating
 

@@ -18,5 +18,6 @@
     ./flatpak.nix
     ./update.nix
     ./sunshine.nix
+    ./kdeconnect.nix
   ];
 }

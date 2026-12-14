@@ -19,6 +19,7 @@
      ./vesktop.nix
      ./wallpapers.nix
      ./awww.nix
+     ./kdeconnect.nix
   ];
 
   # Your name and where your room is - MUST match users.users.simon in nixos/users.nix
