@@ -12,6 +12,10 @@ in
 
   # started from the bar: systemctl start --no-block nixos-update (polkit asks for the password)
   systemd.services.nixos-update = {
+    # switch-to-configuration must not stop the unit it is running in
+    # (otherwise it kills itself mid-activation) - same as nixos-upgrade.service
+    restartIfChanged = false;
+    stopIfChanged = false;
     description = "NixOS system update (scripts/update.sh)";
     path = [ "/run/current-system/sw" ];
     serviceConfig = {
