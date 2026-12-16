@@ -13,7 +13,8 @@ let
       mkdir "$tmp/$d"
       rsync -a --exclude=.git --exclude=result "''${UPDATE_PREVIEW_SRC:-/etc/nixos}/" "$tmp/$d/"
     done
-    nix flake update --flake "path:$tmp/new" >&2 || exit 1
+    tok=$(gh auth token 2>/dev/null || true)
+    nix ''${tok:+--option access-tokens "github.com=$tok"} flake update --flake "path:$tmp/new" >&2 || exit 1
 
     APPLY='c: let
       pk = c.environment.systemPackages ++ c.home-manager.users.simon.home.packages;

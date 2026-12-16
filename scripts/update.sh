@@ -149,7 +149,14 @@ fi
 
 # ---- 2. flake inputs ------------------------------------------------------
 step "2/7  Updating flake inputs"
-if FLAKE_OUT="$(as_owner nix flake update --flake "$REPO" 2>&1)"; then
+# authenticated GitHub requests (via gh) - anonymous ones hit the API rate
+# limit after a few runs and then silently keep the old inputs
+GH_TOKEN_OPT=()
+GH_TOKEN="$(as_owner gh auth token 2>/dev/null || true)"
+if [ -n "$GH_TOKEN" ]; then
+  GH_TOKEN_OPT=(--option access-tokens "github.com=$GH_TOKEN")
+fi
+if FLAKE_OUT="$(as_owner nix "${GH_TOKEN_OPT[@]}" flake update --flake "$REPO" 2>&1)"; then
   LOCK_BUMPED=1
   if [ -n "$FLAKE_OUT" ]; then
     printf '%s\n' "$FLAKE_OUT"
@@ -201,15 +208,9 @@ ok "$S_FLATPAK"
 # ---- 6. garbage -----------------------------------------------------------
 step "6/7  Garbage collection"
 info "removing generations older than $GC_OLDER_THAN "
-AVAIL_BEFORE="$(df -Pk /nix | awk 'NR==2 {print $4}')"
-nix-collect-garbage --delete-older-than "$GC_OLDER_THAN"
-AVAIL_AFTER="$(df -Pk /nix | awk 'NR==2 {print $4}')"
-FREED_KB=$(( AVAIL_AFTER - AVAIL_BEFORE ))
-if [ "$FREED_KB" -gt 0 ]; then
-  S_GC="$(human_kb "$FREED_KB") freed"
-else
-  S_GC="nothing to reclaim"
-fi
+GC_OUT="$(nix-collect-garbage --delete-older-than "$GC_OLDER_THAN" 2>&1)"
+GC_FREED="$(printf '%s\n' "$GC_OUT" | grep -oE '[0-9]+ store paths deleted, [0-9.]+ [KMGT]?i?B freed' | tail -1 || true)"
+S_GC="${GC_FREED:-nothing to reclaim}"
 ok "$S_GC"
 
 info "hard-linking duplicate files"
@@ -226,8 +227,7 @@ ok "$S_OPT"
 step "7/7  Recording"
 as_owner git -C "$REPO" add -A
 if as_owner git -C "$REPO" diff --cached --quiet; then
-  S_REMOTE="no further changes to record"
-  info "$S_REMOTE"
+  S_REMOTE="nothing new to commit"
 else
   as_owner git -C "$REPO" commit -q -m "system update $(date '+%Y-%m-%d %H:%M')"
   SHORT="$(as_owner git -C "$REPO" rev-parse --short HEAD)"
@@ -238,7 +238,7 @@ BRANCH="$(as_owner git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || ech
 AHEAD="$(as_owner git -C "$REPO" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)"
 if [ "$AHEAD" -gt 0 ]; then
   if PUSH_OUT="$(as_owner git -C "$REPO" push 2>&1)"; then
-    S_REMOTE="$S_REMOTE, pushed $AHEAD commit(s) to $BRANCH"
+    S_REMOTE="pushed $AHEAD commit(s) to $BRANCH"
     ok "$S_REMOTE"
   else
     printf '%s\n' "$PUSH_OUT"
