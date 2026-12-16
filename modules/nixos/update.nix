@@ -1,8 +1,26 @@
 # modules/nixos/update.nix
-# installs the `update` command (scripts/update.sh) system-wide
+# installs the `update` command (scripts/update.sh) system-wide and a
+# systemd unit so the quickshell bar can run it in the background
 { pkgs, ... }:
+let
+  update = pkgs.writeShellScriptBin "update" (builtins.readFile ../../scripts/update.sh);
+in
 {
-  environment.systemPackages = [
-    (pkgs.writeShellScriptBin "update" (builtins.readFile ../../scripts/update.sh))
-  ];
+  environment.systemPackages = [ update ];
+
+  systemd.tmpfiles.rules = [ "f /var/log/nixos-update.log 0644 root root -" ];
+
+  # started from the bar: systemctl start --no-block nixos-update (polkit asks for the password)
+  systemd.services.nixos-update = {
+    description = "NixOS system update (scripts/update.sh)";
+    path = [ "/run/current-system/sw" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${update}/bin/update";
+      StandardOutput = "truncate:/var/log/nixos-update.log";
+      StandardError = "inherit";
+      UMask = "0022";
+      TimeoutStartSec = "infinity";
+    };
+  };
 }

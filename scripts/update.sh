@@ -43,7 +43,7 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-OWNER="${SUDO_USER:-root}"
+OWNER="${SUDO_USER:-$(stat -c %U "$REPO")}"
 OWNER_HOME="$(getent passwd "$OWNER" | cut -d: -f6 || true)"
 OWNER_HOME="${OWNER_HOME:-/root}"
 

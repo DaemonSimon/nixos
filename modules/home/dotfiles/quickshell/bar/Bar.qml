@@ -296,6 +296,34 @@ Scope {
           anchors.verticalCenter: parent.verticalCenter
           spacing: 8
 
+          // Update reminder (only shown when an update or reboot is due)
+          Rectangle {
+            visible: UpdateCheck.updateDue || UpdateCheck.reboot
+            height: 24
+            width: updContent.width + 12
+            radius: 12
+            color: root.theme.accentOrange
+
+            Accessible.role: Accessible.Button
+            Accessible.name: updContent.text
+
+            Text {
+              id: updContent
+              anchors.centerIn: parent
+              text: UpdateCheck.updateDue ? "󰚰 Update fällig (" + UpdateCheck.days + " Tage)" : "󰜉 Neustart nötig"
+              color: root.theme.bgBase
+              font.pixelSize: 11
+              font.bold: true
+              font.family: root.font
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: UpdateCheck.updateDue ? UpdateCheck.runUpdate() : UpdateCheck.refresh()
+            }
+          }
+
           // Sunshine status (only shown while a client is streaming)
           Rectangle {
             visible: Sunshine.streaming
