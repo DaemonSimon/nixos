@@ -31,6 +31,9 @@
         "browser.newtabpage.activity-stream.newtabWallpapers.user.enabled" = true;
         "browser.newtabpage.activity-stream.newtabWallpapers.wallpaper" = "solid-color-picker-#000000";
 
+        # Use the xdg portal (yazi) for file dialogs
+        "widget.use-xdg-desktop-portal.file-picker" = 1;
+
         # ── Behaviour ──────────────────────────────────────────
         "browser.aboutConfig.showWarning" = false;
         "browser.link.open_newwindow" = 2;

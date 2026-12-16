@@ -24,3 +24,12 @@ hl.window_rule({
     move  = "20 monitor_h-120",
     float = true,
 })
+
+-- File picker (yazi in kitty, opened by browser upload/save dialogs)
+hl.window_rule({
+    name   = "file-chooser",
+    match  = { class = "file_chooser" },
+    float  = true,
+    size   = "1200 750",
+    center = true,
+})

@@ -18,5 +18,6 @@
     ./update.nix
     ./sunshine.nix
     ./kdeconnect.nix
+    ./filechooser.nix
   ];
 }

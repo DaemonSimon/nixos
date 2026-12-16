@@ -44,7 +44,7 @@ Scope {
       anchors.top: parent.top
       anchors.rightMargin: 12
       anchors.topMargin: 44
-      width: 340
+      width: 440
       height: col.implicitHeight + 32
       radius: 12
       color: root.theme.bgBase
@@ -83,6 +83,59 @@ Scope {
               : UpdateCheck.finished ? "Fertig" + (UpdateCheck.reboot ? " – Neustart nötig" : "")
               : UpdateCheck.updateDue ? "nixpkgs ist " + UpdateCheck.days + " Tage alt"
               : UpdateCheck.reboot ? "Neustart nötig" : "System ist aktuell"
+        }
+
+        // preview: biggest upcoming changes
+        RowLayout {
+          visible: !UpdateCheck.running && (UpdateCheck.updateDue || UpdateCheck.previewTotal > 0)
+          Layout.fillWidth: true
+          Text {
+            Layout.fillWidth: true
+            text: UpdateCheck.previewRunning ? "Wird berechnet…" : "Größte Änderungen"
+            color: root.theme.textMuted
+            font.pixelSize: 11
+            font.family: root.font
+          }
+          Text {
+            text: "󰑓"
+            color: UpdateCheck.previewRunning ? root.theme.textMuted : root.theme.accentPrimary
+            font.pixelSize: 14
+            font.family: root.font
+            MouseArea {
+              anchors.fill: parent
+              anchors.margins: -4
+              enabled: !UpdateCheck.previewRunning
+              cursorShape: Qt.PointingHandCursor
+              onClicked: UpdateCheck.refreshPreview()
+            }
+          }
+        }
+        Repeater {
+          model: UpdateCheck.running ? [] : UpdateCheck.previewChanges.slice(0, 8)
+          delegate: Text {
+            required property var modelData
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            color: root.theme.textSecondary
+            font.pixelSize: 11
+            font.family: root.font
+            text: {
+              const n = modelData.name.charAt(0).toUpperCase() + modelData.name.slice(1);
+              const v = modelData.old === null ? "neu " + modelData.new
+                      : modelData.new === null ? modelData.old + " (entfernt)"
+                      : modelData.old + " → " + modelData.new;
+              const s = modelData.size === null || modelData.size === undefined ? ""
+                      : "  ·  " + (modelData.size >= 1048576 ? Math.round(modelData.size / 1048576) + " MB" : Math.max(1, Math.round(modelData.size / 1024)) + " KB");
+              return n + " " + v + s;
+            }
+          }
+        }
+        Text {
+          visible: !UpdateCheck.running && UpdateCheck.previewTotal > 8
+          text: "und " + (UpdateCheck.previewTotal - 8) + " weitere"
+          color: root.theme.textMuted
+          font.pixelSize: 11
+          font.family: root.font
         }
 
         // progress bar (shown while running or after a run)

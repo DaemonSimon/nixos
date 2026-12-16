@@ -74,7 +74,11 @@ Singleton {
           if (l.startsWith("ActiveState=")) root.activeState = l.substring(12);
           else if (l.startsWith("Result=")) root.result = l.substring(7);
         }
-        if (root.wasRunning && !root.running) root.refresh();
+        if (root.wasRunning && !root.running) {
+          root.refresh();
+          root.previewChanges = []; root.previewTotal = 0; root.previewTime = 0;
+          delProc.running = true;
+        }
         root.wasRunning = root.running;
       }
     }
@@ -88,6 +92,44 @@ Singleton {
     onTriggered: if (!statusProc.running) statusProc.running = true
   }
 
+  // ---- preview of the biggest changes (update-preview script, cached json) ----
+  property var previewChanges: []
+  property int previewTotal: 0
+  property real previewTime: 0
+  readonly property bool previewRunning: previewProc.running
+
+  Process {
+    id: previewRead
+    command: ["sh", "-c", "cat \"${XDG_CACHE_HOME:-$HOME/.cache}/update-preview.json\" 2>/dev/null"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        try {
+          const j = JSON.parse(text);
+          root.previewChanges = j.changes || [];
+          root.previewTotal = j.total || 0;
+          root.previewTime = j.generated || 0;
+        } catch (e) { root.previewChanges = []; root.previewTotal = 0; root.previewTime = 0; }
+        if (root.updateDue && !root.running && !previewProc.running
+            && (root.previewTime === 0 || Date.now() / 1000 - root.previewTime > 86400))
+          previewProc.running = true;
+      }
+    }
+  }
+  Process {
+    id: previewProc
+    command: ["update-preview"]
+    onRunningChanged: if (!running) previewRead.running = true
+  }
+  function loadPreview() { if (!previewRead.running && !previewProc.running) previewRead.running = true }
+  function refreshPreview() { if (!previewProc.running) previewProc.running = true }
+  onUpdateDueChanged: loadPreview()
+  Component.onCompleted: loadPreview()
+
+  Process {
+    id: delProc
+    command: ["sh", "-c", "rm -f \"${XDG_CACHE_HOME:-$HOME/.cache}/update-preview.json\""]
+    onRunningChanged: if (!running) root.loadPreview()
+  }
   Process { id: startProc; command: ["systemctl", "start", "--no-block", "nixos-update.service"] }
 
   function runUpdate() {

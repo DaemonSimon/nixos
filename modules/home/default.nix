@@ -4,7 +4,9 @@
 {
   imports = [
     ./packages.nix
+    ./update-preview.nix
     ./yazi.nix
+    ./filechooser.nix
     ./firefox.nix
     ./cursor.nix
     ./hypr.nix
