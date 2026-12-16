@@ -25,7 +25,6 @@ export LC_ALL=C
 export GIT_TERMINAL_PROMPT=0
 
 REPO=/etc/nixos
-FLAKE="$REPO#nixos"
 # how far back old generations are kept. Rebuilds are frequent enough here
 # that a week of history is plenty, but two weeks leaves a real rollback window.
 GC_OLDER_THAN="14d"
@@ -169,12 +168,16 @@ fi
 
 # ---- 3. build -------------------------------------------------------------
 step "3/7  Building"
-as_owner nix build --no-link "$REPO#nixosConfigurations.nixos.config.system.build.toplevel"
+# built as the repo owner; root never opens the git repo (libgit2 refuses
+# repos owned by another user when run from the systemd service)
+NEW_SYSTEM="$(as_owner nix build --no-link --print-out-paths "$REPO#nixosConfigurations.nixos.config.system.build.toplevel")"
 ok "build passed"
 
 # ---- 4. activate ----------------------------------------------------------
 step "4/7  Activating"
-nixos-rebuild switch --flake "$FLAKE"
+# activate exactly what step 3 built (same as nixos-rebuild switch does)
+nix-env -p /nix/var/nix/profiles/system --set "$NEW_SYSTEM"
+"$NEW_SYSTEM/bin/switch-to-configuration" switch
 GEN_AFTER="$(current_gen)"
 if [ -n "$GEN_AFTER" ]; then
   S_BUILD="generation $GEN_BEFORE -> $GEN_AFTER"
