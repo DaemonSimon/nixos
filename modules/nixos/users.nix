@@ -9,7 +9,6 @@
     description = "Simon";
     extraGroups = [ "networkmanager" "wheel" ];
     shell = pkgs.fish;
-    packages = with pkgs; [];
     # no initialPassword — the account password is set with `passwd` after
     # install, and committing a default one here is how repos leak accounts.
   };

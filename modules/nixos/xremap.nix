@@ -5,7 +5,7 @@
   services.xremap = {
     enable = true;
 
-    # Hyprland is a wlroots-based compositor
+    # Hyprland implements the wlroots foreign-toplevel protocol used by xremap's wlroots backend
     withWlroots = true;
 
     # App-specific remaps are only implemented for wlroots in user mode

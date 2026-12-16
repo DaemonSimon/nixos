@@ -5,6 +5,6 @@
   xdg.configFile."hypr" = {
     source = ./dotfiles/hypr;
     force = true; # on every switch: replace whatever is at ~/.config/hypr with the managed link
-    recursive = true; # copy files instead of symlinking so quickshell's theme switcher/monitor manager can persist state
+    recursive = true; # per-file symlinks into the store inside a real directory, so apps can add their own files (e.g. quickshell state)
   };
 }

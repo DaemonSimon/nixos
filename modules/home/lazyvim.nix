@@ -17,9 +17,4 @@
 
   # neovim is removed from home.packages - this module now owns it
   programs.neovim.defaultEditor = true; # sets EDITOR/VISUAL
-
-  home.sessionVariables = {
-    EDITOR = "nvim";
-    VISUAL = "nvim";
-  };
 }

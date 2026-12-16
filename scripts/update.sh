@@ -6,13 +6,14 @@
 #
 #  1. git backup of whatever you changed    (also stages new files, otherwise nix cannot see them)
 #  2. nix flake update                      (bump flake.lock)
-#  3. nixos-rebuild dry-build --flake .#nixos
-#  4. nixos-rebuild switch   --flake .#nixos
+#  3. build the new system (nix build, result not linked)
+#  4. nixos-rebuild switch   --flake .#nixos  (reuses the build from 3)
 #  5. flatpak update
 #  6. nix-collect-garbage --delete-older-than 14d + nix-store --optimise
 #  7. commit the lock bump, push
 #
-# Prints a summary at the end. Stops before step 4 if the build fails.
+# Prints a summary at the end. Stops before step 4 if the build fails
+# (flake.lock is restored if the bump was not committed yet).
 
 set -euo pipefail
 
@@ -32,9 +33,10 @@ GC_OLDER_THAN="14d"
 # every summary field is declared before the trap exists, so a failure on the
 # very first line can still print a complete summary under `set -u`
 S_BACKUP="-"; S_INPUTS="-"; S_BUILD="-"
-S_FATPAK="-"; S_GC="-"; S_OPT="-"
+S_FLATPAK="-"; S_GC="-"; S_OPT="-"
 S_REMOTE="-"; S_REBOOT="-"; S_ERROR=""
 KERNEL_BEFORE="unknown"; KERNEL_AFTER="unknown"
+LOCK_BUMPED=0
 
 if [ "$(id -u)" -ne 0 ]; then
   printf 'update needs root, run:\n\n    sudo update\n\n' >&2
@@ -61,7 +63,7 @@ fi
 
 step() { printf '\n%s== %s%s\n' "$B" "$*" "$OFF"; }
 ok()   { printf '   %s%s%s\n' "$GRN" "$*" "$OFF"; }
-info() { printf '   %s%s\n' "$*" "$DIM"; }
+info() { printf '   %s%s%s\n' "$DIM" "$*" "$OFF"; }
 bad()  { printf '   %s%s%s\n' "$RED" "$*" "$OFF"; }
 
 human_kb() {
@@ -95,7 +97,7 @@ print_summary() {
   printf '   %-9s %s\n' "backup"   "$S_BACKUP"
   printf '   %-9s %s\n' "inputs"   "$S_INPUTS"
   printf '   %-9s %s\n' "system"   "$S_BUILD"
-  printf '   %-9s %s\n' "flatpak"  "$S_FATPAK"
+  printf '   %-9s %s\n' "flatpak"  "$S_FLATPAK"
   printf '   %-9s %s\n' "garbage"  "$S_GC"
   printf '   %-9s %s\n' "optimise" "$S_OPT"
   printf '   %-9s %s\n' "remote"   "$S_REMOTE"
@@ -113,6 +115,10 @@ on_error() {
   local line="${BASH_LINENO[0]:-?}"
   S_ERROR="failed near line $line - nothing after it ran"
   trap - ERR
+  if [ "$LOCK_BUMPED" = "1" ]; then
+    as_owner git -C "$REPO" checkout -- flake.lock || true
+    S_ERROR="$S_ERROR (flake.lock restored)"
+  fi
   printf '\n'
   print_summary
   printf '\n%supdate stopped%s\n' "$RED" "$OFF"
@@ -121,7 +127,6 @@ on_error() {
 trap on_error ERR
 
 GEN_BEFORE="$(current_gen)"
-AVAIL_BEFORE="$(df -Pk /nix | awk 'NR==2 {print $4}')"
 KERNEL_BEFORE="$(uname -r)"
 
 # ---- 1. backup ------------------------------------------------------------
@@ -146,6 +151,7 @@ fi
 # ---- 2. flake inputs ------------------------------------------------------
 step "2/7  Updating flake inputs"
 if FLAKE_OUT="$(as_owner nix flake update --flake "$REPO" 2>&1)"; then
+  LOCK_BUMPED=1
   if [ -n "$FLAKE_OUT" ]; then
     printf '%s\n' "$FLAKE_OUT"
   fi
@@ -162,9 +168,9 @@ else
 fi
 
 # ---- 3. build -------------------------------------------------------------
-step "3/7  Building (dry-run)"
-nixos-rebuild dry-build --flake "$FLAKE"
-ok "dry-build passed"
+step "3/7  Building"
+as_owner nix build --no-link "$REPO#nixosConfigurations.nixos.config.system.build.toplevel"
+ok "build passed"
 
 # ---- 4. activate ----------------------------------------------------------
 step "4/7  Activating"
@@ -183,15 +189,16 @@ FLATPAK_PENDING="$(flatpak remote-ls --updates --columns=name 2>/dev/null | join
 if [ -n "$FLATPAK_PENDING" ]; then
   info "pending: $FLATPAK_PENDING"
   flatpak update --noninteractive
-  S_FATPAK="updated: $FLATPAK_PENDING"
+  S_FLATPAK="updated: $FLATPAK_PENDING"
 else
-  S_FATPAK="already current"
+  S_FLATPAK="already current"
 fi
-ok "$S_FATPAK"
+ok "$S_FLATPAK"
 
 # ---- 6. garbage -----------------------------------------------------------
 step "6/7  Garbage collection"
 info "removing generations older than $GC_OLDER_THAN "
+AVAIL_BEFORE="$(df -Pk /nix | awk 'NR==2 {print $4}')"
 nix-collect-garbage --delete-older-than "$GC_OLDER_THAN"
 AVAIL_AFTER="$(df -Pk /nix | awk 'NR==2 {print $4}')"
 FREED_KB=$(( AVAIL_AFTER - AVAIL_BEFORE ))
@@ -219,11 +226,16 @@ if as_owner git -C "$REPO" diff --cached --quiet; then
   S_REMOTE="no further changes to record"
   info "$S_REMOTE"
 else
-  as_owner git -C "$REPO" commit -q -m "systen update $(date '+%Y-%m-%d %H:%M')"
+  as_owner git -C "$REPO" commit -q -m "system update $(date '+%Y-%m-%d %H:%M')"
   SHORT="$(as_owner git -C "$REPO" rev-parse --short HEAD)"
   S_REMOTE="committed $SHORT"
+fi
+LOCK_BUMPED=0
+BRANCH="$(as_owner git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || echo '?')"
+AHEAD="$(as_owner git -C "$REPO" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)"
+if [ "$AHEAD" -gt 0 ]; then
   if PUSH_OUT="$(as_owner git -C "$REPO" push 2>&1)"; then
-    S_REMOTE="$S_REMOTE, pushed to origin/main"
+    S_REMOTE="$S_REMOTE, pushed $AHEAD commit(s) to $BRANCH"
     ok "$S_REMOTE"
   else
     printf '%s\n' "$PUSH_OUT"
@@ -233,20 +245,22 @@ else
 fi
 
 # ---- reboot check ---------------------------------------------------------
-KERNEL_AFTER="$(uname -r)"
-KDIR="$(readlink -f /run/current-system/kernel 2>/dev/null || true)"
-KDIR="$(basename "$(dirname "$KDIR")")"
-KDIR="${KDIR#linux-}"
-if [ -n "$KDIR" ]; then
+KPATH="$(readlink /run/current-system/kernel 2>/dev/null || true)"
+KDIR="$(basename "$(dirname "$KPATH")")"
+KDIR="${KDIR##*-linux-}"
+if [ -n "$KDIR" ] && [ "$KDIR" != "." ]; then
   KERNEL_AFTER="$KDIR"
 fi
-if [ "$KERNEL_BEFORE" = "$KERNEL_AFTER" ]; then
-  S_REBOOT="not required"
-else
-  S_REBOOT="needed"
-fi
+S_REBOOT="not required"
+for part in kernel kernel-modules; do
+  if [ "$(readlink "/run/booted-system/$part" 2>/dev/null || true)" != \
+       "$(readlink "/run/current-system/$part" 2>/dev/null || true)" ]; then
+    S_REBOOT="needed"
+  fi
+done
 
 trap - ERR
 print_summary
+
 printf '\n'
 exit 0

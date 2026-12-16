@@ -91,6 +91,7 @@ Scope {
     model: Quickshell.screens
 
     PanelWindow {
+      id: barWin
       required property var modelData
       screen: modelData
       visible: root.barVisible
@@ -164,10 +165,12 @@ Scope {
               Rectangle {
                 id: wsPill
                 required property var modelData
+                visible: modelData.id > 0 && modelData.monitor !== null && modelData.monitor.name === barWin.screen.name
+                readonly property string label: modelData.id === 11 ? "5" : modelData.id === 12 ? "6" : String(modelData.id)
                 property bool urgentBlink: false
 
                 Accessible.role: Accessible.Button
-                Accessible.name: "Workspace " + modelData.id + (modelData.focused ? ", active" : "") + (modelData.urgent ? ", urgent" : "")
+                Accessible.name: "Workspace " + label + (modelData.focused ? ", active" : "") + (modelData.urgent ? ", urgent" : "")
 
                 width: modelData.focused ? 32 : 24
                 height: 24
@@ -193,7 +196,7 @@ Scope {
 
                 Text {
                   anchors.centerIn: parent
-                  text: wsPill.modelData.id
+                  text: wsPill.label
                   color: wsPill.modelData.focused ? root.theme.bgBase : root.theme.textPrimary
                   font.pixelSize: 11
                   font.family: root.font
@@ -293,36 +296,31 @@ Scope {
           anchors.verticalCenter: parent.verticalCenter
           spacing: 8
 
-          // Leek poll countdown (cyberleek.cc)
+          // Sunshine status (only shown while a client is streaming)
           Rectangle {
+            visible: Sunshine.streaming
             height: 24
-            width: leekContent.width + 12
+            width: sunContent.width + 12
             radius: 12
-            color: root.theme.bgSurface
+            color: Sunshine.streaming ? root.theme.accentRed : root.theme.bgSurface
 
-            Accessible.role: Accessible.StaticText
-            Accessible.name: "EXE poll ends in " + Leek.countdown
+            Accessible.role: Accessible.Button
+            Accessible.name: Sunshine.streaming ? "Sunshine streaming" : "Sunshine running"
 
-            Row {
-              id: leekContent
+            Text {
+              id: sunContent
               anchors.centerIn: parent
-              spacing: 6
+              text: Sunshine.streaming ? "● LIVE" : "Sunshine"
+              color: Sunshine.streaming ? root.theme.bgBase : root.theme.textMuted
+              font.pixelSize: 11
+              font.bold: Sunshine.streaming
+              font.family: root.font
+            }
 
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "󰔟"
-                color: root.theme.accentOrange
-                font.pixelSize: 14
-                font.family: root.font
-              }
-
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Leek.countdown
-                color: root.theme.textPrimary
-                font.pixelSize: 11
-                font.family: root.font
-              }
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: Sunshine.stop()
             }
           }
 
@@ -489,45 +487,7 @@ Scope {
           Row {
             id: sysInfo
 
-            readonly property color batteryColor: {
-              if (SystemInfo.batteryCharging) return root.theme.accentGreen;
-              if (SystemInfo.batteryLevelRaw > 20) return root.theme.batteryGood;
-              if (SystemInfo.batteryLevelRaw > 10) return root.theme.batteryWarning;
-              return root.theme.batteryCritical;
-            }
-
             spacing: 4
-
-            // CPU
-            Rectangle {
-              height: 24
-              width: cpuContent.width + 12
-              radius: 12
-              color: root.theme.bgSurface
-              Accessible.role: Accessible.StaticText
-              Accessible.name: "CPU: " + SystemInfo.cpuUsage
-
-              Row {
-                id: cpuContent
-                anchors.centerIn: parent
-                spacing: 6
-
-                Text {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: "󰻠"
-                  color: root.theme.accentOrange
-                  font.pixelSize: 14
-                  font.family: root.font
-                }
-                Text {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: SystemInfo.cpuUsage
-                  color: root.theme.textPrimary
-                  font.pixelSize: 11
-                  font.family: root.font
-                }
-              }
-            }
 
             // Network
             Rectangle {
@@ -561,68 +521,6 @@ Scope {
                 Text {
                   anchors.verticalCenter: parent.verticalCenter
                   text: SystemInfo.networkInfo
-                  color: root.theme.textPrimary
-                  font.pixelSize: 11
-                  font.family: root.font
-                }
-              }
-            }
-
-            // Battery
-            Rectangle {
-              height: 24
-              width: battContent.width + 12
-              radius: 12
-              color: root.theme.bgSurface
-              Accessible.role: Accessible.StaticText
-              Accessible.name: "Battery: " + SystemInfo.batteryLevel
-
-              Row {
-                id: battContent
-                anchors.centerIn: parent
-                spacing: 6
-
-                Text {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: SystemInfo.batteryIcon
-                  color: sysInfo.batteryColor
-                  font.pixelSize: 14
-                  font.family: root.font
-                }
-                Text {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: SystemInfo.batteryLevel
-                  color: root.theme.textPrimary
-                  font.pixelSize: 11
-                  font.family: root.font
-                }
-              }
-            }
-
-            // Temperature
-            Rectangle {
-              height: 24
-              width: tempContent.width + 12
-              radius: 12
-              color: root.theme.bgSurface
-              Accessible.role: Accessible.StaticText
-              Accessible.name: "Temperature: " + SystemInfo.temperature
-
-              Row {
-                id: tempContent
-                anchors.centerIn: parent
-                spacing: 6
-
-                Text {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: "󰔏"
-                  color: root.theme.accentRed
-                  font.pixelSize: 14
-                  font.family: root.font
-                }
-                Text {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: SystemInfo.temperature
                   color: root.theme.textPrimary
                   font.pixelSize: 11
                   font.family: root.font

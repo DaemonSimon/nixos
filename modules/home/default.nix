@@ -3,23 +3,23 @@
 { config, pkgs, ... }:
 {
   imports = [
-     ./packages.nix
-     ./yazi.nix
-     ./firefox.nix
-     ./cursor.nix
-     ./hypr.nix
+    ./packages.nix
+    ./yazi.nix
+    ./firefox.nix
+    ./cursor.nix
+    ./hypr.nix
     ./hyprshot.nix
     ./quickshell.nix
-    ./shell.nix
     ./fish.nix
     ./kitty.nix
-     ./lazyvim.nix
-     ./streamcontroller.nix
-     ./kytyps5.nix
-     ./vesktop.nix
-     ./wallpapers.nix
-     ./awww.nix
-     ./kdeconnect.nix
+    ./lazyvim.nix
+    ./streamcontroller.nix
+    ./kytyps5.nix
+    ./vesktop.nix
+    ./wallpapers.nix
+    ./awww.nix
+    ./kdeconnect.nix
+    ./sunshine.nix
   ];
 
   # Your name and where your room is - MUST match users.users.simon in nixos/users.nix

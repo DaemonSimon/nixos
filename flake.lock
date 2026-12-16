@@ -306,6 +306,7 @@
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",
         "quickshell": "quickshell",
+        "wallpapers": "wallpapers",
         "xremap-flake": "xremap-flake"
       }
     },
@@ -342,6 +343,22 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "wallpapers": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1750164444,
+        "narHash": "sha256-1b0J5Fn+nQ74rZNEHoghFW/iTbFq2hnjCafP4hAGeJ0=",
+        "owner": "D3Ext",
+        "repo": "aesthetic-wallpapers",
+        "rev": "e34f05935c5b768f4c016b0893924d18ec1dba61",
+        "type": "github"
+      },
+      "original": {
+        "owner": "D3Ext",
+        "repo": "aesthetic-wallpapers",
         "type": "github"
       }
     },

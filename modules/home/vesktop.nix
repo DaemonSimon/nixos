@@ -96,6 +96,7 @@ in
       Description = "Watch Vesktop's Vencord main file for updates";
     };
     Path = {
+      Unit = "vesktop-bridge-fix.service";
       PathModified = mainFile;
     };
     Install = {

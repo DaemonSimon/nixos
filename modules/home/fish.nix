@@ -5,9 +5,8 @@
   programs.fish = {
     enable = true;
     shellAbbrs = {
-      rebuild = "sudo nixos-rebuild switch --flake .#nixos";
-      update = "nix flake update";
-      rebuild-test = "sudo nixos-rebuild dry-build --flake .#nixos";
+      rebuild = "sudo nixos-rebuild switch --flake /etc/nixos#nixos";
+      rebuild-build = "nixos-rebuild build --flake /etc/nixos#nixos";
       gs = "git status";
       gp = "git push";
     };
@@ -23,7 +22,7 @@
         body = "git add . && git commit -m \"$argv\"";
       };
       fullpush = {
-        description = "rebuild, git add, commit, push";
+        description = "git add, commit, push";
         body = "git add . && git commit -m \"$argv\" && git push";
       };
     };

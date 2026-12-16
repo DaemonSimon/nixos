@@ -10,7 +10,7 @@
   services.flatpak = {
     # Provides the flatpak CLI/daemon, fuse3, the flatpak system user,
     # and puts /var/lib/flatpak/exports on the session profile.
-    # Requires xdg.portal.enable = true (already set in portals.nix).
+    # Requires xdg.portal.enable = true (provided by programs.hyprland).
     enable = true;
 
     # Explicit remote list. nix-flatpak's default is just flathub, but

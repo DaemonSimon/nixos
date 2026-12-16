@@ -45,14 +45,13 @@ hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
 
--- Workspace switching (1-4: CTRL)
-for i = 1, 4 do
+-- Workspace switching main monitor (1-4 always there, 5-9 appear when used)
+for i = 1, 9 do
     hl.bind("CTRL + " .. i,                  hl.dsp.focus({ workspace = i }))
     hl.bind("CTRL + SHIFT + " .. i,          hl.dsp.window.move({ workspace = i }))
 end
--- Workspace switching (5-10: SUPER for other monitors)
-for i = 5, 10 do
-    local key = i % 10
+-- Side monitors: SUPER+5 = left (ws 11), SUPER+6 = right (ws 12)
+for key, i in pairs({ [5] = 11, [6] = 12 }) do
     hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i}))
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end

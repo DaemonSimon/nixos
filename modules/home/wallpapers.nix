@@ -1,7 +1,7 @@
-{ config, ... }:
+{ inputs, ... }:
 {
   home.file."Pictures/Wallpapers" = {
-    source = ./dotfiles/wallpapers;
+    source = inputs.wallpapers;
     recursive = true;
   };
 }

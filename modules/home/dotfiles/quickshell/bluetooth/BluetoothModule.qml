@@ -35,10 +35,21 @@ Scope {
 
   property string searchText: ""
 
+  function isHearing(d) { return ((d.name || "").toLowerCase().indexOf("unitron") >= 0); }
+
+  // Hearing aids first, then connected, paired, rest; alphabetical within group.
+  // Reading d.connected/d.paired inside the binding re-sorts on state changes.
   readonly property var filteredDevices: {
     const q = root.searchText.trim().toLowerCase();
-    if (q === "") return root.devices.values;
-    return root.devices.values.filter(d => (d.name || "").toLowerCase().includes(q));
+    const arr = [];
+    for (const d of root.devices.values) {
+      const nm = d.name || d.address || "";
+      if (q !== "" && !nm.toLowerCase().includes(q)) continue;
+      const rank = root.isHearing(d) ? 0 : (d.connected ? 1 : ((d.paired || d.bonded) ? 2 : 3));
+      arr.push({ dev: d, rank: rank, nm: nm.toLowerCase() });
+    }
+    arr.sort((x, y) => x.rank !== y.rank ? x.rank - y.rank : x.nm.localeCompare(y.nm));
+    return arr.map(e => e.dev);
   }
 
   function setPower(on) {
@@ -86,8 +97,8 @@ Scope {
       anchors.rightMargin: 12
       anchors.topMargin: 44
       width: 380
-      height: 500
-      radius: 16
+      height: 520
+      radius: 20
       color: root.theme.bgBase
       border.color: root.theme.bgBorder
       border.width: 1
@@ -105,57 +116,89 @@ Scope {
         // Header
         RowLayout {
           Layout.fillWidth: true
-          spacing: 12
+          spacing: 10
 
-          Text {
-            text: root.powered ? "\uF293" : "\uF294"
-            color: root.powered ? root.theme.accentPrimary : root.theme.textMuted
-            font.pixelSize: 16
-            font.family: root.iconFont
+          Rectangle {
+            Layout.preferredWidth: 36
+            Layout.preferredHeight: 36
+            radius: 18
+            color: root.powered ? root.theme.bgSelected : root.theme.bgSurface
+            Text {
+              anchors.centerIn: parent
+              text: root.powered ? "\uF293" : "\uF294"
+              color: root.powered ? root.theme.accentPrimary : root.theme.textMuted
+              font.pixelSize: 16
+              font.family: root.iconFont
+            }
           }
 
-          Text {
-            text: "Bluetooth"
-            color: root.theme.textPrimary
-            font.pixelSize: 14
-            font.family: root.font
-            font.bold: true
+          Column {
+            Layout.fillWidth: true
+            spacing: 1
+            Text {
+              text: "Bluetooth"
+              color: root.theme.textPrimary
+              font.pixelSize: 15
+              font.family: root.font
+              font.bold: true
+            }
+            Text {
+              text: !root.powered ? "Ausgeschaltet" : (root.scanning ? "Suche läuft…" : (root.connectedCount > 0 ? root.connectedCount + " verbunden" : "Nicht verbunden"))
+              color: root.powered && root.connectedCount > 0 ? root.theme.accentGreen : root.theme.textMuted
+              font.pixelSize: 11
+              font.family: root.font
+            }
           }
 
-          Text {
-            text: root.connectedCount + " connected"
-            color: root.connectedCount > 0 ? root.theme.accentGreen : root.theme.textMuted
-            font.pixelSize: 11
-            font.family: root.font
-            Layout.alignment: Qt.AlignVCenter
-          }
+          // Scan button
+          Rectangle {
+            Layout.preferredWidth: 32
+            Layout.preferredHeight: 32
+            radius: 16
+            opacity: root.powered ? 1 : 0.4
+            color: root.scanning ? root.theme.bgSelected : (scanHover.containsMouse ? root.theme.bgHover : root.theme.bgSurface)
+            Accessible.role: Accessible.Button
+            Accessible.name: root.scanning ? "Suche stoppen" : "Suche starten"
 
-          Item { Layout.fillWidth: true }
+            Text {
+              anchors.centerIn: parent
+              text: root.scanning ? "\uF1F8" : "\uF021"
+              color: root.scanning ? root.theme.accentCyan : root.theme.textSecondary
+              font.pixelSize: 13
+              font.family: root.iconFont
+            }
+
+            MouseArea {
+              id: scanHover
+              anchors.fill: parent
+              hoverEnabled: true
+              enabled: root.powered
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.toggleScan()
+            }
+          }
 
           // Power toggle
           Rectangle {
-            width: 44
-            height: 24
+            Layout.preferredWidth: 44
+            Layout.preferredHeight: 24
             radius: 12
-            color: root.powered ? root.theme.accentGreen : root.theme.bgSurface
+            color: root.powered ? root.theme.accentPrimary : root.theme.bgSurface
+            border.color: root.theme.bgBorder
+            border.width: root.powered ? 0 : 1
             Accessible.role: Accessible.Button
-            Accessible.name: root.powered ? "Turn Bluetooth off" : "Turn Bluetooth on"
+            Accessible.name: root.powered ? "Bluetooth ausschalten" : "Bluetooth einschalten"
 
-            Behavior on color {
-              ColorAnimation { duration: 150 }
-            }
+            Behavior on color { ColorAnimation { duration: 150 } }
 
             Rectangle {
-              width: 20
-              height: 20
-              radius: 10
+              width: 18
+              height: 18
+              radius: 9
               color: root.theme.bgBase
               anchors.verticalCenter: parent.verticalCenter
-              x: root.powered ? parent.width - width - 2 : 2
-
-              Behavior on x {
-                NumberAnimation { duration: 150 }
-              }
+              x: root.powered ? parent.width - width - 3 : 3
+              Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             }
 
             MouseArea {
@@ -169,16 +212,16 @@ Scope {
         // Search bar
         Rectangle {
           Layout.fillWidth: true
-          height: 36
-          radius: 8
+          Layout.preferredHeight: 36
+          radius: 18
           color: root.theme.bgSurface
           border.color: searchInput.activeFocus ? root.theme.accentPrimary : root.theme.bgBorder
           border.width: 1
 
           RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
             spacing: 8
 
             Text {
@@ -199,233 +242,164 @@ Scope {
               clip: true
               selectByMouse: true
               Accessible.role: Accessible.EditableText
-              Accessible.name: "Search bluetooth devices"
+              Accessible.name: "Geräte suchen"
               onTextChanged: root.searchText = text
 
               Keys.onEscapePressed: btPanel.visible = false
-            }
-
-            Text {
-              text: "Search devices..."
-              color: root.theme.textMuted
-              font.pixelSize: 13
-              font.family: root.font
-              visible: searchInput.text === "" && !searchInput.activeFocus
-            }
-
-            // Scan button
-            Rectangle {
-              Layout.preferredWidth: 28
-              Layout.preferredHeight: 28
-              radius: 14
-              color: root.scanning ? root.theme.bgSelected : (scanHover.containsMouse ? root.theme.bgHover : "transparent")
-              Accessible.role: Accessible.Button
-              Accessible.name: root.scanning ? "Stop scanning" : "Start scanning"
-              enabled: root.powered
 
               Text {
-                anchors.centerIn: parent
-                text: root.scanning ? "\uF1F8" : "\uF210"
-                color: root.scanning ? root.theme.accentCyan : root.theme.textMuted
-                font.pixelSize: 14
-                font.family: root.iconFont
-              }
-
-              MouseArea {
-                id: scanHover
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.toggleScan()
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Geräte filtern…"
+                color: root.theme.textMuted
+                font.pixelSize: 13
+                font.family: root.font
+                visible: searchInput.text === ""
               }
             }
           }
         }
 
         // Device list
-        Rectangle {
+        ListView {
+          id: deviceList
           Layout.fillWidth: true
           Layout.fillHeight: true
-          radius: 8
-          color: root.theme.bgSurface
+          spacing: 6
           clip: true
+          boundsBehavior: Flickable.StopAtBounds
+          model: root.filteredDevices
 
-          ListView {
-            id: deviceList
-            anchors.fill: parent
-            anchors.margins: 4
-            spacing: 2
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.filteredDevices
+          delegate: Rectangle {
+            id: del
+            required property var modelData
 
-            delegate: Rectangle {
-              id: del
-              required property var modelData
+            readonly property bool paired: modelData.paired || modelData.bonded
+            readonly property bool busy: modelData.pairing
+            readonly property bool hearing: root.isHearing(modelData)
+            readonly property bool conn: modelData.connected
 
-              property bool paired: modelData.paired || modelData.bonded
-              property bool busy: modelData.pairing
+            width: deviceList.width
+            height: 56
+            radius: 14
+            color: cardHover.containsMouse ? root.theme.bgSelected : root.theme.bgSurface
+            border.color: del.hearing ? root.theme.accentCyan : (del.conn ? root.theme.accentPrimary : "transparent")
+            border.width: (del.hearing || del.conn) ? 1 : 0
 
-              width: deviceList.width
-              height: 48
-              radius: 6
-              color: deviceHover.containsMouse ? root.theme.bgHover : "transparent"
+            Behavior on color { ColorAnimation { duration: 120 } }
 
-              RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 6
-                spacing: 10
-
-                // Device icon
-                Rectangle {
-                  Layout.preferredWidth: 30
-                  Layout.preferredHeight: 30
-                  radius: 15
-                  color: root.theme.bgBase
-
-                  Text {
-                    anchors.centerIn: parent
-                    text: modelData.connected ? "\uF293" : "\uF294"
-                    color: modelData.connected ? root.theme.accentGreen : root.theme.textMuted
-                    font.pixelSize: 16
-                    font.family: root.iconFont
-                  }
+            // Click: connect / disconnect; right click: forget
+            MouseArea {
+              id: cardHover
+              anchors.fill: parent
+              acceptedButtons: Qt.LeftButton | Qt.RightButton
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                  modelData.forget();
+                } else if (!del.busy) {
+                  if (del.conn) modelData.disconnect();
+                  else modelData.connect();
                 }
+              }
+            }
 
-                // Name + state
-                Column {
-                  Layout.fillWidth: true
-                  Layout.alignment: Qt.AlignVCenter
-                  spacing: 2
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: 12
+              anchors.rightMargin: 14
+              spacing: 12
 
-                  Text {
-                    text: modelData.name || modelData.address || "Unknown device"
-                    color: root.theme.textPrimary
-                    font.pixelSize: 12
-                    font.family: root.font
-                    elide: Text.ElideMiddle
-                    width: parent.width
-                  }
+              Rectangle {
+                Layout.preferredWidth: 34
+                Layout.preferredHeight: 34
+                radius: 17
+                color: del.conn ? root.theme.bgSelected : root.theme.bgBase
 
-                  Text {
-                    text: {
-                      if (modelData.pairing) return "Pairing...";
-                      if (modelData.connected) return "Connected";
-                      if (del.paired) return "Paired";
-                      return "Available";
-                    }
-                    color: {
-                      if (modelData.connected) return root.theme.accentGreen;
-                      if (modelData.pairing) return root.theme.accentOrange;
-                      if (del.paired) return root.theme.accentCyan;
-                      return root.theme.textMuted;
-                    }
-                    font.pixelSize: 10
-                    font.family: root.font
-                  }
-                }
-
-                // Battery
                 Text {
-                  text: modelData.batteryAvailable ? modelData.battery + "%" : ""
-                  color: root.theme.textMuted
+                  anchors.centerIn: parent
+                  text: del.hearing ? "\uDB81\uDFC0" : (del.conn ? "\uF293" : "\uF294")
+                  color: del.hearing ? root.theme.accentCyan : (del.conn ? root.theme.accentPrimary : root.theme.textMuted)
+                  font.pixelSize: 16
+                  font.family: root.iconFont
+                }
+              }
+
+              Column {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 2
+
+                Text {
+                  text: modelData.name || modelData.address || "Unbekanntes Gerät"
+                  color: root.theme.textPrimary
+                  font.pixelSize: 13
+                  font.family: root.font
+                  font.bold: del.hearing
+                  elide: Text.ElideRight
+                  width: parent.width
+                }
+
+                Text {
+                  text: {
+                    if (del.busy) return "Koppeln…";
+                    if (del.conn) return "Verbunden";
+                    if (del.paired) return "Gekoppelt";
+                    return "Verfügbar";
+                  }
+                  color: {
+                    if (del.conn) return root.theme.accentGreen;
+                    if (del.busy) return root.theme.accentOrange;
+                    if (del.paired) return root.theme.accentCyan;
+                    return root.theme.textMuted;
+                  }
                   font.pixelSize: 10
                   font.family: root.font
-                  visible: modelData.batteryAvailable
-                }
-
-                // Action button
-                Rectangle {
-                  Layout.preferredWidth: actionLabel.implicitWidth + 20
-                  Layout.preferredHeight: 26
-                  radius: 13
-                  color: {
-                    if (del.busy) return root.theme.bgSelected;
-                    if (modelData.connected) return root.theme.accentRed;
-                    return root.theme.accentPrimary;
-                  }
-
-                  Text {
-                    id: actionLabel
-                    anchors.centerIn: parent
-                    text: {
-                      if (del.busy) return "…";
-                      if (modelData.connected) return "Disconnect";
-                      return "Connect";
-                    }
-                    color: "#ffffff"
-                    font.pixelSize: 10
-                    font.family: root.font
-                    font.bold: true
-                  }
-
-                  MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                      if (del.busy) return;
-                      if (modelData.connected) {
-                        modelData.disconnect();
-                      } else {
-                        modelData.connect();
-                      }
-                    }
-                  }
                 }
               }
 
-              MouseArea {
-                id: deviceHover
-                anchors.fill: parent
-                acceptedButtons: Qt.RightButton
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                  modelData.forget();
-                }
+              // Battery (value may be 0..1 or 0..100)
+              Text {
+                readonly property real pct: modelData.battery <= 1 ? modelData.battery * 100 : modelData.battery
+                visible: modelData.batteryAvailable
+                text: "\uF240 " + Math.round(pct) + "%"
+                color: pct < 15 ? root.theme.batteryCritical : (pct < 30 ? root.theme.batteryWarning : root.theme.textSecondary)
+                font.pixelSize: 11
+                font.family: root.iconFont
+              }
+
+              // Hover action hint
+              Text {
+                visible: cardHover.containsMouse && !del.busy
+                text: del.conn ? "Trennen" : "Verbinden"
+                color: del.conn ? root.theme.accentRed : root.theme.accentPrimary
+                font.pixelSize: 11
+                font.family: root.font
+                font.bold: true
               }
             }
+          }
 
-            // Empty state
-            Text {
-              anchors.centerIn: parent
-              text: root.powered ? (root.scanning ? "Scanning for devices..." : "No devices found\nPress scan to look for devices") : "Bluetooth is off"
-              color: root.theme.textMuted
-              font.pixelSize: 12
-              font.family: root.font
-              horizontalAlignment: Text.AlignHCenter
-              visible: deviceList.count === 0
-            }
+          // Empty state
+          Text {
+            anchors.centerIn: parent
+            text: root.powered ? (root.scanning ? "Suche nach Geräten…" : "Keine Geräte gefunden\nStarte die Suche oben") : "Bluetooth ist aus"
+            color: root.theme.textMuted
+            font.pixelSize: 12
+            font.family: root.font
+            horizontalAlignment: Text.AlignHCenter
+            visible: deviceList.count === 0
           }
         }
 
-        // Footer hints
-        RowLayout {
+        // Footer hint
+        Text {
           Layout.fillWidth: true
-          spacing: 12
-
-          Row {
-            spacing: 4
-            Text { text: "click"; color: root.theme.accentGreen; font.pixelSize: 10; font.family: root.font }
-            Text { text: "connect"; color: root.theme.textMuted; font.pixelSize: 10; font.family: root.font; anchors.verticalCenter: parent.verticalCenter }
-          }
-
-          Row {
-            spacing: 4
-            Text { text: "right-click"; color: root.theme.accentRed; font.pixelSize: 10; font.family: root.font }
-            Text { text: "forget"; color: root.theme.textMuted; font.pixelSize: 10; font.family: root.font; anchors.verticalCenter: parent.verticalCenter }
-          }
-
-          Item { Layout.fillWidth: true }
-
-          Text {
-            text: root.scanning ? "\uF1F8" : "\uF293"
-            color: root.scanning ? root.theme.accentCyan : root.theme.textMuted
-            font.pixelSize: 12
-            font.family: root.iconFont
-            visible: root.powered
-          }
+          text: "Klick: verbinden / trennen  ·  Rechtsklick: entfernen"
+          color: root.theme.textMuted
+          font.pixelSize: 10
+          font.family: root.font
+          horizontalAlignment: Text.AlignHCenter
         }
       }
     }

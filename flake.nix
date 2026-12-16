@@ -33,6 +33,9 @@
 
     # nix-flatpak - declarative Flatpak app management (Modrinth App)
     nix-flatpak.url = "github:gmodena/nix-flatpak";
+
+    # wallpaper collection (not a flake)
+    wallpapers = { url = "github:D3Ext/aesthetic-wallpapers"; flake = false; };
   };
 
   outputs = { self, nixpkgs, quickshell, home-manager, ... }@inputs: {

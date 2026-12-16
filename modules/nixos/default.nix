@@ -8,7 +8,6 @@
     ./locale.nix
     ./audio.nix
     ./desktop.nix
-    ./services.nix
     ./star-citizen.nix
     ./users.nix
     ./nix.nix
