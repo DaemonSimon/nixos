@@ -27,4 +27,5 @@ Scope {
   MonitorManager { theme: ts.theme }
   CaffeineToggle { theme: ts.theme }
   BluetoothModule { theme: ts.theme }
+  UpdateModule { theme: ts.theme }
 }

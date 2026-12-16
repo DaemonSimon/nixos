@@ -298,11 +298,11 @@ Scope {
 
           // Update reminder (only shown when an update or reboot is due)
           Rectangle {
-            visible: UpdateCheck.updateDue || UpdateCheck.reboot
+            visible: UpdateCheck.showButton
             height: 24
             width: updContent.width + 12
             radius: 12
-            color: root.theme.accentOrange
+            color: UpdateCheck.failed ? root.theme.accentRed : (UpdateCheck.running ? root.theme.accentPrimary : root.theme.accentOrange)
 
             Accessible.role: Accessible.Button
             Accessible.name: updContent.text
@@ -310,7 +310,7 @@ Scope {
             Text {
               id: updContent
               anchors.centerIn: parent
-              text: UpdateCheck.updateDue ? "󰚰 Update fällig (" + UpdateCheck.days + " Tage)" : "󰜉 Neustart nötig"
+              text: UpdateCheck.running ? "󰚰 " + UpdateCheck.percent + "%" : UpdateCheck.failed ? "󰀦 Update fehlgeschlagen" : UpdateCheck.updateDue ? "󰚰 Update fällig (" + UpdateCheck.days + " Tage)" : "󰜉 Neustart nötig"
               color: root.theme.bgBase
               font.pixelSize: 11
               font.bold: true
@@ -320,7 +320,7 @@ Scope {
             MouseArea {
               anchors.fill: parent
               cursorShape: Qt.PointingHandCursor
-              onClicked: UpdateCheck.updateDue ? UpdateCheck.runUpdate() : UpdateCheck.refresh()
+              onClicked: UpdateCheck.popupOpen = !UpdateCheck.popupOpen
             }
           }
 
@@ -349,51 +349,6 @@ Scope {
               anchors.fill: parent
               cursorShape: Qt.PointingHandCursor
               onClicked: Sunshine.stop()
-            }
-          }
-
-          // Latest Leonida GitHub commit
-          Rectangle {
-            height: 24
-            width: Math.min(leekGhContent.width + 12, 320)
-            radius: 12
-            color: root.theme.bgSurface
-
-            Accessible.role: Accessible.StaticText
-            Accessible.name: "Leonida: " + Leek.lastCommit
-
-            Row {
-              id: leekGhContent
-              anchors.centerIn: parent
-              spacing: 6
-
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: ""
-                color: root.theme.accentPrimary
-                font.pixelSize: 14
-                font.family: root.font
-              }
-
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, 290)
-                elide: Text.ElideRight
-                text: (Leek.commitAge ? Leek.commitAge + " · " : "") + Leek.lastCommit
-                color: root.theme.textPrimary
-                font.pixelSize: 11
-                font.family: root.font
-              }
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              acceptedButtons: Qt.LeftButton | Qt.RightButton
-              // left: repo page (README status table = progress), right: commit list
-              onClicked: (mouse) => Quickshell.execDetached(["xdg-open", mouse.button === Qt.RightButton
-                ? "https://github.com/ItsNotRexed/Leonida/commits"
-                : "https://github.com/ItsNotRexed/Leonida#status"])
             }
           }
 

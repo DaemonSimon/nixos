@@ -39,8 +39,59 @@ Singleton {
 
   function refresh() { if (!proc.running) proc.running = true }
 
+  // ---- background update via systemd unit nixos-update ----
+  property bool popupOpen: false
+  property bool logOpen: false
+  property string activeState: "inactive"
+  property string result: "success"
+  property string logText: ""
+  property bool wasRunning: false
+  readonly property bool running: activeState === "activating" || activeState === "active"
+  readonly property bool failed: activeState === "failed" || (!running && result !== "success")
+  readonly property bool finished: !running && !failed && logText.indexOf("== Summary") >= 0
+  readonly property int step: {
+    const m = logText.match(/== \d\/7/g);
+    return m ? parseInt(m[m.length - 1].substring(3)) : 0;
+  }
+  readonly property var stepPct: [0, 5, 15, 55, 80, 85, 95, 98]
+  readonly property int percent: finished ? 100 : (running || failed ? stepPct[step] : 0)
+  readonly property var summaryLines: {
+    const i = logText.lastIndexOf("== Summary");
+    return i < 0 ? [] : logText.substring(i).split("\n").slice(1).filter(l => l.trim() !== "");
+  }
+  readonly property bool showButton: updateDue || reboot || running || failed
+
+  Process {
+    id: statusProc
+    command: ["sh", "-c",
+      "systemctl show -p ActiveState -p Result nixos-update.service; echo '---'; tail -n 300 /var/log/nixos-update.log 2>/dev/null"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const i = text.indexOf("---\n");
+        const head = i < 0 ? text : text.substring(0, i);
+        root.logText = i < 0 ? "" : text.substring(i + 4);
+        for (const l of head.split("\n")) {
+          if (l.startsWith("ActiveState=")) root.activeState = l.substring(12);
+          else if (l.startsWith("Result=")) root.result = l.substring(7);
+        }
+        if (root.wasRunning && !root.running) root.refresh();
+        root.wasRunning = root.running;
+      }
+    }
+  }
+
+  Timer {
+    interval: (root.running || root.popupOpen || root.logOpen) ? 2000 : 60000
+    running: true
+    repeat: true
+    triggeredOnStart: true
+    onTriggered: if (!statusProc.running) statusProc.running = true
+  }
+
+  Process { id: startProc; command: ["systemctl", "start", "--no-block", "nixos-update.service"] }
+
   function runUpdate() {
-    Quickshell.execDetached(["kitty", "--title", "System-Update", "sh", "-c",
-      "sudo update; echo; read -p 'Enter zum Schliessen' _"]);
+    if (running || startProc.running) return;
+    startProc.running = true;
   }
 }

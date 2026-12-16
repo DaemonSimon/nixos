@@ -17,7 +17,7 @@
         steam
         libnotify
         vscode
-        inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default
+        quickshell
         nerd-fonts.hack
         nerd-fonts.symbols-only
         jetbrains-mono

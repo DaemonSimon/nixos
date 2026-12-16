@@ -4,12 +4,6 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
-    # quickshell - your desktop shell
-    quickshell = {
-      url = "git+https://git.outfoxxed.me/outfoxxed/quickshell";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # home-manager - manages your personal files in /home/simon
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -25,7 +19,7 @@
     # nix-citizen - Star Citizen helper (RSI Launcher + kernel/udev tuning)
     nix-citizen = {
       url = "github:LovingMelody/nix-citizen";
-      inputs.nixpkgs.follows = "nixpkgs";
+      # no nixpkgs.follows: its cachix only has builds for its own nixpkgs
     };
 
     # xremap-flake - evdev-level key remapper
@@ -38,7 +32,7 @@
     wallpapers = { url = "github:D3Ext/aesthetic-wallpapers"; flake = false; };
   };
 
-  outputs = { self, nixpkgs, quickshell, home-manager, ... }@inputs: {
+  outputs = { self, nixpkgs, home-manager, ... }@inputs: {
     nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = { inherit inputs; };

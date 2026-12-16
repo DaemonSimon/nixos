@@ -7,6 +7,8 @@
 
     # Hyprland implements the wlroots foreign-toplevel protocol used by xremap's wlroots backend
     withWlroots = true;
+    # prebuilt from cache.nixos.org instead of compiling the flake's own build
+    package = pkgs.xremap;
 
     # App-specific remaps are only implemented for wlroots in user mode
     serviceMode = "user";
