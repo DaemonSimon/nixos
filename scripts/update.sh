@@ -247,6 +247,11 @@ if [ "$AHEAD" -gt 0 ]; then
   fi
 fi
 
+# remember when the last update went through (read by the bar's reminder)
+mkdir -p /var/lib/nixos-update
+date +%s > /var/lib/nixos-update/last-success
+chmod 644 /var/lib/nixos-update/last-success
+
 # ---- reboot check ---------------------------------------------------------
 KPATH="$(readlink /run/current-system/kernel 2>/dev/null || true)"
 KDIR="$(basename "$(dirname "$KPATH")")"

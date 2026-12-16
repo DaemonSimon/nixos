@@ -299,10 +299,10 @@ Scope {
           // Update reminder (only shown when an update or reboot is due)
           Rectangle {
             visible: UpdateCheck.showButton
-            height: 20
-            width: updContent.width + 14
-            radius: 10
-            color: UpdateCheck.failed ? root.theme.accentRed : (UpdateCheck.running ? root.theme.accentPrimary : root.theme.accentOrange)
+            height: 24
+            width: updContent.width + 12
+            radius: 12
+            color: root.theme.bgSurface
 
             Accessible.role: Accessible.Button
             Accessible.name: updContent.text
@@ -311,9 +311,8 @@ Scope {
               id: updContent
               anchors.centerIn: parent
               text: UpdateCheck.running ? "󰚰 " + UpdateCheck.percent + "%" : UpdateCheck.failed ? "Update fehlgeschlagen" : UpdateCheck.updateDue ? "Update fällig" : "Neustart nötig"
-              color: root.theme.bgBase
-              font.pixelSize: 10
-              font.bold: true
+              color: UpdateCheck.failed ? root.theme.accentRed : UpdateCheck.running ? root.theme.accentPrimary : root.theme.textPrimary
+              font.pixelSize: 11
               font.family: root.font
             }
 

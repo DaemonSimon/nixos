@@ -81,7 +81,7 @@ Scope {
           text: UpdateCheck.running ? "Läuft … Schritt " + UpdateCheck.step + "/7"
               : UpdateCheck.failed ? "Fehlgeschlagen"
               : UpdateCheck.finished ? "Fertig" + (UpdateCheck.reboot ? " – Neustart nötig" : "")
-              : UpdateCheck.updateDue ? "nixpkgs ist " + UpdateCheck.days + " Tage alt"
+              : UpdateCheck.updateDue ? "Letztes Update vor " + UpdateCheck.days + " Tagen"
               : UpdateCheck.reboot ? "Neustart nötig" : "System ist aktuell"
         }
 

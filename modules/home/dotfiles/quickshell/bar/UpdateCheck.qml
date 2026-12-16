@@ -4,20 +4,31 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Update reminder: nixpkgs in /etc/nixos/flake.lock older than maxDays,
+// Update reminder: last successful update (stamp from update.sh, fallback:
+// last system switch) older than maxDays,
 // or a new kernel is installed but not booted yet. No network needed.
 Singleton {
   id: root
 
-  readonly property int maxDays: 7
+  // after minDays: check (once a day) what an update would bring; only call it
+  // due when that is significant, otherwise try again tomorrow. After maxDays
+  // it is due regardless.
+  readonly property int minDays: 2
+  readonly property int maxDays: 14
+  readonly property real bigPackage: 50e6    // one package >= 50 MB
+  readonly property real bigTotal: 150e6     // or all changes together >= 150 MB
+  readonly property int manyPackages: 30     // or this many packages
   property int days: 0
   property bool reboot: false
-  readonly property bool updateDue: days >= maxDays
+  readonly property bool checkDue: days >= minDays
+  readonly property real previewSize: previewChanges.reduce((a, c) => a + (c.size || 0), 0)
+  readonly property bool significant: previewTime > 0 && (previewTotal >= manyPackages || previewSize >= bigTotal || previewChanges.some(c => (c.size || 0) >= bigPackage))
+  readonly property bool updateDue: days >= maxDays || (checkDue && significant)
 
   Process {
     id: proc
     command: ["sh", "-c",
-      "t=$(jq -r '.nodes.nixpkgs.locked.lastModified // 0' /etc/nixos/flake.lock 2>/dev/null || echo 0); " +
+      "t=$(cat /var/lib/nixos-update/last-success 2>/dev/null || stat -c %Y /nix/var/nix/profiles/system 2>/dev/null || echo 0); " +
       "echo $(( ($(date +%s) - ${t:-0}) / 86400 )); " +
       "[ \"$(readlink /run/booted-system/kernel)\" = \"$(readlink /run/current-system/kernel)\" ] && echo 0 || echo 1"]
     running: true
@@ -109,7 +120,7 @@ Singleton {
           root.previewTotal = j.total || 0;
           root.previewTime = j.generated || 0;
         } catch (e) { root.previewChanges = []; root.previewTotal = 0; root.previewTime = 0; }
-        if (root.updateDue && !root.running && !previewProc.running
+        if (root.checkDue && !root.running && !previewProc.running
             && (root.previewTime === 0 || Date.now() / 1000 - root.previewTime > 86400))
           previewProc.running = true;
       }
@@ -122,7 +133,9 @@ Singleton {
   }
   function loadPreview() { if (!previewRead.running && !previewProc.running) previewRead.running = true }
   function refreshPreview() { if (!previewProc.running) previewProc.running = true }
-  onUpdateDueChanged: loadPreview()
+  onCheckDueChanged: loadPreview()
+  // re-check hourly; the 24h freshness test above makes it run once a day
+  Timer { interval: 3600000; running: root.checkDue; repeat: true; onTriggered: root.loadPreview() }
   Component.onCompleted: loadPreview()
 
   Process {
