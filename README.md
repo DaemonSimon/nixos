@@ -64,6 +64,7 @@ directory.
         ├── lazyvim.nix       # neovim + LazyVim
         ├── packages.nix      # home.packages
         ├── quickshell.nix    # links dotfiles/quickshell -> ~/.config
+        ├── screenshare.nix   # auto share picker: main monitor, no second dialog
         ├── shell.nix
         ├── yazi.nix
         └── dotfiles/
