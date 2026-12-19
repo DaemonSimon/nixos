@@ -240,7 +240,8 @@ Scope {
 
               Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.activePlayer && root.activePlayer.isPlaying ? "󰐊" : "󰏤"
+                // shows the action a click does (like any player): pause while playing, play while paused
+                text: root.activePlayer && root.activePlayer.isPlaying ? "󰏤" : "󰐊"
                 color: root.theme.accentPrimary
                 font.pixelSize: 14
                 font.family: root.font
@@ -279,7 +280,12 @@ Scope {
           Text {
             Accessible.role: Accessible.StaticText
             Accessible.name: "Active window: " + text
-            text: Hyprland.activeToplevel ? Hyprland.activeToplevel.title : ""
+            // Scratchpad windows (special workspaces) never show their title: the bar is
+            // visible in screen shares, unlike the scratchpad itself (see windowrules.lua).
+            readonly property var toplevel: Hyprland.activeToplevel
+            readonly property bool onScratchpad: !!(toplevel && toplevel.workspace
+                && String(toplevel.workspace.name).startsWith("special"))
+            text: toplevel && !onScratchpad ? toplevel.title : ""
             color: root.theme.textPrimary
             font.pixelSize: 13
             font.family: root.font
@@ -508,6 +514,70 @@ Scope {
                   font.family: root.font
                 }
               }
+            }
+          }
+
+          // Anti-ping-spike switch (traffic shaping on/off, muted when off) + live ping
+          // to the Fortnite EU servers. Bolt only during a spike: muted = not caused by
+          // this PC, orange = this PC is loading heavily right now.
+          Rectangle {
+            height: 24
+            width: spikeContent.width + 14
+            radius: 12
+            color: root.theme.bgSurface
+
+            Accessible.role: Accessible.Button
+            Accessible.name: (TrafficShaping.active ? "Traffic shaping on" : "Traffic shaping off")
+              + (TrafficShaping.locked ? ", locked by brother " + TrafficShaping.lockWindow : "")
+              + (SpikeStatus.running ? ", ping " + SpikeStatus.ping + " ms" : "")
+              + (SpikeStatus.byMe ? ", spike caused by this PC" : SpikeStatus.spike ? ", spike, not caused by this PC" : "")
+
+            Row {
+              id: spikeContent
+              anchors.centerIn: parent
+              spacing: 5
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "\uF0E4"
+                color: TrafficShaping.active ? root.theme.textPrimary : root.theme.textMuted
+                font.pixelSize: 13
+                font.family: root.iconFont
+              }
+
+              // lock: brother has booked the limiter right now (Discord bot)
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: TrafficShaping.locked
+                text: "\uF023"
+                color: root.theme.textMuted
+                font.pixelSize: 10
+                font.family: root.iconFont
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: SpikeStatus.running
+                text: SpikeStatus.ping + "ms"
+                color: root.theme.textSecondary
+                font.pixelSize: 11
+                font.family: root.font
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: SpikeStatus.spike
+                text: "\uF0E7"
+                color: SpikeStatus.byMe ? root.theme.accentOrange : root.theme.textMuted
+                font.pixelSize: 12
+                font.family: root.iconFont
+              }
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: TrafficShaping.click()
             }
           }
 

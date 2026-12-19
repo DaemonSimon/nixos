@@ -19,6 +19,6 @@
     ./sunshine.nix
     ./kdeconnect.nix
     ./filechooser.nix
-    ./screenshare.nix
+    ./traffic-shaping.nix
   ];
 }

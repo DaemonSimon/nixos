@@ -26,6 +26,11 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("vesktop --start-minimized")
 end)
 
+-- StreamController (Stream Deck), Flatpak; -b = in the background, no window
+hl.on("hyprland.start", function ()
+    hl.exec_cmd("flatpak run com.core447.StreamController -b")
+end)
+
 -- automount
 hl.on("hyprland.start", function ()
     hl.exec_cmd("udiskie --automount --notify")

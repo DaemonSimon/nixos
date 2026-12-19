@@ -23,6 +23,8 @@
     ./kdeconnect.nix
     ./sunshine.nix
     ./screenshare.nix
+    ./spike-tracker.nix
+    ./limiter-bot.nix
   ];
 
   # Your name and where your room is - MUST match users.users.simon in nixos/users.nix

@@ -48,12 +48,11 @@ directory.
     │   ├── nix.nix           # flakes, unfree, nix-ld, substituters
     │   ├── packages.nix      # environment.systemPackages
     │   ├── quickemu.nix      # quickemu/quickget, kvm group, ~/VMs
-    │   ├── screenshare.nix   # overlay: Vesktop source dropdown in Stream Settings (Hyprland)
     │   ├── services.nix      # duplicati
     │   ├── star-citizen.nix  # rsi-launcher module
+    │   ├── traffic-shaping.nix # CAKE anti-ping-spike switch, toggled from the bar
     │   ├── users.nix         # simon, wheel + networkmanager
-    │   ├── xremap.nix        # evdev-level remaps
-    │   └── patches/          # source patches applied by the modules above
+    │   └── xremap.nix        # evdev-level remaps
     └── home                  # imported by flake.nix, for user simon
         ├── default.nix       # import list for the home side
         ├── cursor.nix        # macOS cursors
@@ -63,16 +62,19 @@ directory.
         ├── hyprshot.nix      # patched screenshot tool
         ├── kdeconnect.nix    # kdeconnectd + tray icon as user services
         ├── kitty.nix
+        ├── limiter-bot.nix   # Discord bot: /limit books the anti-spike limiter (scripts/limiter-bot.py)
         ├── lazyvim.nix       # neovim + LazyVim
         ├── packages.nix      # home.packages
         ├── quickshell.nix    # links dotfiles/quickshell -> ~/.config
-        ├── screenshare.nix   # portal share picker: Vesktop's choice, else main monitor
+        ├── screenshare.nix   # portal share picker + Vencord plugin HyprlandScreenShare
         ├── shell.nix
+        ├── spike-tracker.nix # logs ping + own traffic every second, `spike-report`
         ├── yazi.nix
         └── dotfiles/
             ├── firefox/      # userChrome.css, userContent.css
             ├── hypr/         # hyprland.lua, settings/, scripts/, scheme/
-            └── quickshell/   # QML shell: bar, notifications, wallpaper, osd
+            ├── quickshell/   # QML shell: bar, notifications, wallpaper, osd
+            └── vesktop/      # hyprland-screenshare/: Vencord plugin (native.js + plugin.js)
 ```
 
 `flake.nix` wires up xremap, nix-flatpak and home-manager, and passes the
@@ -144,7 +146,9 @@ sits in `/etc/nixos`. The rebuild does. Since nixpkgs tracks
 
 `sudo update` (from `scripts/update.sh`) does the whole run in one go:
 backup commit, flake update, build, switch, flatpaks, garbage collection,
-push. To only try out local changes before committing anything:
+push. It runs without a password prompt (sudo rule in
+`modules/nixos/update.nix`, for this one command only). To only try out
+local changes before committing anything:
 
 ```console
 $ sudo update -slim
@@ -223,34 +227,49 @@ Adding a package means editing `modules/home/packages.nix` or
 `modules/nixos/packages.nix` and rebuilding. Attribute names come from
 [search.nixos.org](https://search.nixos.org), not from guessing.
 
+## Screen sharing (Vesktop)
+
+`modules/home/screenshare.nix` adds the Vencord plugin *HyprlandScreenShare*
+from `dotfiles/vesktop/hyprland-screenshare/`. In Vesktop's Screen Share
+Picker, Stream Settings get a *Source* section with every screen and window,
+and the dialog opens without the usual one-second portal delay. Switch it
+off under Settings → Vencord → Plugins, search "Hyprland". Its info button
+has the settings: preselected source (last / focused / main monitor),
+windows on or off, hide scratchpad windows, apps to never list, window
+order, preview on or off and preview quality.
+
+Scratchpads never show up in any share or recording: the window rule
+`hide-scratchpad-from-capture` in `dotfiles/hypr/settings/windowrules.lua`
+draws every window on a special workspace as a black rectangle in the
+captured image. Locally it looks normal. Screenshots (grim, hyprshot) are
+captures too, so they show it black as well.
+
+Vesktop and Vencord are not rebuilt. The plugin is appended to the Vencord
+files in `~/.config/vesktop/vencord-custom` between
+`/* [hypr-share-begin …] */` and `/* [hypr-share-end] */`, plus one entry
+`"HyprlandScreenShare":(window.__hyprShareMeta=!0,…)` in Vencord's built-in
+`PluginMeta` table, the way Vencord lists its own user plugins (without it,
+the plugin's info dialog crashes Discord). The user unit
+`vesktop-hyprland-share.path` re-appends it whenever Vencord's updater
+rewrites those files, so updates take it along without any action.
+
+Check whether it is in place:
+
+```console
+$ grep -c hypr-share-begin ~/.config/vesktop/vencord-custom/vencordDesktop{Main,Renderer}.js
+$ systemctl --user start vesktop-hyprland-share.service   # re-apply by hand
+```
+
+If a Vencord or Vesktop update changes the internals the plugin relies on,
+it falls back instead of breaking: either it stays out of the way (stock
+dialog, the portal picker shares the main monitor) or only the *Source*
+section goes missing (it shares the last choice). The Vesktop DevTools
+console (`[hypr-share]` lines) says which.
+
 ## Troubleshooting
 
 Failures that come from an upstream package rather than from this config.
 Each entry leads with the exact text to search for in the build log.
-
-### Vesktop share picker patch no longer applies
-
-Search the build log for:
-
-```text
-vesktop-hyprland-share-picker: patch skipped
-```
-
-**Symptom.** The build passes, but Vesktop's Stream Settings dialog has no
-"What you're streaming" dropdown any more and opens with a short delay
-again. Sharing still works and always takes the main monitor.
-
-**Cause.** A nixpkgs update brought a Vesktop version whose source changed
-around the lines `modules/nixos/patches/vesktop-hyprland-share-picker.patch`
-touches. `modules/nixos/screenshare.nix` checks with `patch --dry-run` first
-and builds Vesktop unpatched instead of failing the whole rebuild.
-
-**Fix.** Re-create the patch against the new source: unpack
-`nix build --print-out-paths .#nixosConfigurations.nixos.pkgs.vesktop.src`,
-apply the old patch by hand (`patch -p1 --merge`), resolve the conflicts,
-and write the new `git diff` over the patch file. The new file
-`src/main/hyprlandShare.ts` always applies, only the small hooks in
-`screenShare.ts`, `ScreenSharePicker.tsx` and `ipcCommands.ts` can conflict.
 
 ### v4l2loopback module index collision
 

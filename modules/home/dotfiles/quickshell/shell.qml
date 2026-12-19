@@ -28,4 +28,5 @@ Scope {
   CaffeineToggle { theme: ts.theme }
   BluetoothModule { theme: ts.theme }
   UpdateModule { theme: ts.theme }
+  LimiterPopup { theme: ts.theme }
 }

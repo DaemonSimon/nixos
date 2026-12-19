@@ -60,12 +60,7 @@ Follow the layout below exactly.
 - Values that might change (monitor names, paths) go in a `let` binding with a
   comment, not hard-coded deep inside a string.
 - Patching a package: `overrideAttrs` in its own module, explained in the
-  header (see `hyprshot.nix`). Larger source patches are `.patch` files in
-  `modules/nixos/patches/`, applied through an overlay in a system module
-  (overlays only work on the NixOS side, home-manager uses the global pkgs).
-  They must not break the rebuild when an update makes them stale: check
-  with `patch --dry-run` and fall back to the unpatched package with a log
-  line (see `modules/nixos/screenshare.nix`).
+  header (see `hyprshot.nix`).
 - Packages with no further config go in `modules/home/packages.nix` or
   `modules/nixos/packages.nix`. Attribute names come from search.nixos.org.
 
