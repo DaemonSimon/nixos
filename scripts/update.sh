@@ -12,6 +12,12 @@
 #  6. nix-collect-garbage --delete-older-than 14d + nix-store --optimise
 #  7. commit the lock bump, push
 #
+#     sudo update -slim
+#
+# Only rebuilds what is in /etc/nixos right now: stages new files (no commit,
+# otherwise nix cannot see them), then steps 3 and 4. No backup commit, no
+# flake update, no flatpaks, no garbage collection, no push.
+#
 # Prints a summary at the end. Stops before step 4 if the build fails
 # (flake.lock is restored if the bump was not committed yet).
 
@@ -36,6 +42,13 @@ S_FLATPAK="-"; S_GC="-"; S_OPT="-"
 S_REMOTE="-"; S_REBOOT="-"; S_ERROR=""
 KERNEL_BEFORE="unknown"; KERNEL_AFTER="unknown"
 LOCK_BUMPED=0
+
+SLIM=0
+case "${1:-}" in
+  "") ;;
+  -slim|--slim) SLIM=1 ;;
+  *) printf 'unknown option: %s\n\nusage: sudo update [-slim]\n' "$1" >&2; exit 1 ;;
+esac
 
 if [ "$(id -u)" -ne 0 ]; then
   printf 'update needs root, run:\n\n    sudo update\n\n' >&2
@@ -128,6 +141,15 @@ trap on_error ERR
 GEN_BEFORE="$(current_gen)"
 KERNEL_BEFORE="$(uname -r)"
 
+if [ "$SLIM" = "1" ]; then
+  # ---- slim: stage only -----------------------------------------------------
+  step "Slim rebuild  (only steps 3 and 4)"
+  as_owner git -C "$REPO" add -A
+  S_BACKUP="skipped (-slim), new files staged, nothing committed"
+  S_INPUTS="skipped (-slim)"
+  ok "files staged"
+else
+
 # ---- 1. backup ------------------------------------------------------------
 step "1/7  Backup"
 as_owner git -C "$REPO" add -A
@@ -173,6 +195,8 @@ else
   false
 fi
 
+fi # end of: not slim
+
 # ---- 3. build -------------------------------------------------------------
 step "3/7  Building"
 # built as the repo owner; root never opens the git repo (libgit2 refuses
@@ -192,6 +216,11 @@ else
   S_BUILD="rebuilt"
 fi
 ok "$S_BUILD"
+
+if [ "$SLIM" = "1" ]; then
+  S_FLATPAK="skipped (-slim)"; S_GC="skipped (-slim)"
+  S_OPT="skipped (-slim)"; S_REMOTE="skipped (-slim), nothing committed or pushed"
+else
 
 # ---- 5. flatpaks ----------------------------------------------------------
 step "5/7  Flatpaks"
@@ -251,6 +280,8 @@ fi
 mkdir -p /var/lib/nixos-update
 date +%s > /var/lib/nixos-update/last-success
 chmod 644 /var/lib/nixos-update/last-success
+
+fi # end of: not slim
 
 # ---- reboot check ---------------------------------------------------------
 KPATH="$(readlink /run/current-system/kernel 2>/dev/null || true)"

@@ -3,6 +3,17 @@
 This file is guidance only. It is not part of the Nix configuration and nothing
 imports it. Do not change this file unless the owner asks.
 
+## Rule number one: never rebuild
+
+**Never start a rebuild yourself. The owner always does it. No exceptions**,
+unless the owner explicitly tells you to in that very message.
+
+That means no `nixos-rebuild` in any form (`switch`, `boot`, `test`,
+`build`, `dry-build`, `build-vm`), no `sudo update`, no
+`switch-to-configuration`, no `nix-env -p /nix/var/nix/profiles/system`, and
+no starting the `nixos-update` service. When a change is ready, tell the owner
+the command and stop.
+
 ## Before you change anything
 
 1. **Read first.** Look at how the existing modules are built before writing
@@ -49,7 +60,12 @@ Follow the layout below exactly.
 - Values that might change (monitor names, paths) go in a `let` binding with a
   comment, not hard-coded deep inside a string.
 - Patching a package: `overrideAttrs` in its own module, explained in the
-  header (see `hyprshot.nix`).
+  header (see `hyprshot.nix`). Larger source patches are `.patch` files in
+  `modules/nixos/patches/`, applied through an overlay in a system module
+  (overlays only work on the NixOS side, home-manager uses the global pkgs).
+  They must not break the rebuild when an update makes them stale: check
+  with `patch --dry-run` and fall back to the unpatched package with a log
+  line (see `modules/nixos/screenshare.nix`).
 - Packages with no further config go in `modules/home/packages.nix` or
   `modules/nixos/packages.nix`. Attribute names come from search.nixos.org.
 
@@ -62,10 +78,11 @@ Follow the layout below exactly.
 
 ## Checking and applying
 
-- Check without touching the system:
+- Check without touching the system (allowed, these are not rebuilds):
   `nix eval 'path:/etc/nixos#nixosConfigurations.nixos.config…'` or
-  `sudo nixos-rebuild dry-build --flake .#nixos`.
+  `nix build --dry-run 'path:/etc/nixos#nixosConfigurations.nixos.config.system.build.toplevel'`.
 - This is a git repo, and flakes only see tracked files. New files must be
   `git add`ed before a `--flake .` build sees them.
-- Don't run `switch`, don't commit, don't run `nix flake update` unless the
-  owner asks. Tell them the command instead.
+- Never rebuild (see rule number one). Don't commit and don't run
+  `nix flake update` either, unless the owner asks. Tell them the command
+  instead.

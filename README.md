@@ -48,10 +48,12 @@ directory.
     │   ├── nix.nix           # flakes, unfree, nix-ld, substituters
     │   ├── packages.nix      # environment.systemPackages
     │   ├── quickemu.nix      # quickemu/quickget, kvm group, ~/VMs
+    │   ├── screenshare.nix   # overlay: Vesktop source dropdown in Stream Settings (Hyprland)
     │   ├── services.nix      # duplicati
     │   ├── star-citizen.nix  # rsi-launcher module
     │   ├── users.nix         # simon, wheel + networkmanager
-    │   └── xremap.nix        # evdev-level remaps
+    │   ├── xremap.nix        # evdev-level remaps
+    │   └── patches/          # source patches applied by the modules above
     └── home                  # imported by flake.nix, for user simon
         ├── default.nix       # import list for the home side
         ├── cursor.nix        # macOS cursors
@@ -64,7 +66,7 @@ directory.
         ├── lazyvim.nix       # neovim + LazyVim
         ├── packages.nix      # home.packages
         ├── quickshell.nix    # links dotfiles/quickshell -> ~/.config
-        ├── screenshare.nix   # auto share picker: main monitor, no second dialog
+        ├── screenshare.nix   # portal share picker: Vesktop's choice, else main monitor
         ├── shell.nix
         ├── yazi.nix
         └── dotfiles/
@@ -77,6 +79,10 @@ directory.
 inputs down through `specialArgs` so any module can read `inputs.*`.
 
 ## Applying changes
+
+> [!IMPORTANT]
+> Rebuilds are done by me, never by an AI assistant, unless I explicitly say
+> so. The rules for assistants are in `CLAUDE.md`.
 
 ```console
 $ cd /etc/nixos
@@ -135,6 +141,18 @@ $ sudo nixos-rebuild switch --flake .#nixos
 sits in `/etc/nixos`. The rebuild does. Since nixpkgs tracks
 `nixos-unstable`, the jump is often large enough to break a build, so
 `dry-build` earns its place between the two.
+
+`sudo update` (from `scripts/update.sh`) does the whole run in one go:
+backup commit, flake update, build, switch, flatpaks, garbage collection,
+push. To only try out local changes before committing anything:
+
+```console
+$ sudo update -slim
+```
+
+That stages new files (no commit, flakes only see tracked files), builds
+and switches. Nothing else: no flake update, no flatpaks, no garbage
+collection, no commit, no push.
 
 To move a single input:
 
@@ -209,6 +227,30 @@ Adding a package means editing `modules/home/packages.nix` or
 
 Failures that come from an upstream package rather than from this config.
 Each entry leads with the exact text to search for in the build log.
+
+### Vesktop share picker patch no longer applies
+
+Search the build log for:
+
+```text
+vesktop-hyprland-share-picker: patch skipped
+```
+
+**Symptom.** The build passes, but Vesktop's Stream Settings dialog has no
+"What you're streaming" dropdown any more and opens with a short delay
+again. Sharing still works and always takes the main monitor.
+
+**Cause.** A nixpkgs update brought a Vesktop version whose source changed
+around the lines `modules/nixos/patches/vesktop-hyprland-share-picker.patch`
+touches. `modules/nixos/screenshare.nix` checks with `patch --dry-run` first
+and builds Vesktop unpatched instead of failing the whole rebuild.
+
+**Fix.** Re-create the patch against the new source: unpack
+`nix build --print-out-paths .#nixosConfigurations.nixos.pkgs.vesktop.src`,
+apply the old patch by hand (`patch -p1 --merge`), resolve the conflicts,
+and write the new `git diff` over the patch file. The new file
+`src/main/hyprlandShare.ts` always applies, only the small hooks in
+`screenShare.ts`, `ScreenSharePicker.tsx` and `ipcCommands.ts` can conflict.
 
 ### v4l2loopback module index collision
 

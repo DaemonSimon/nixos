@@ -19,5 +19,6 @@
     ./sunshine.nix
     ./kdeconnect.nix
     ./filechooser.nix
+    ./screenshare.nix
   ];
 }
