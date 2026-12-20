@@ -33,6 +33,11 @@ let
     server_location_indicator_enabled = true; # show which region the server is in
     close_on_leave = true; # close the window when you leave a game instead of going back to the app
     allow_gamepad_permission = true; # controllers; needs the --device=input override (modules/nixos/roblox.nix)
+    # Frame cap 180 (DP-2's refresh) so it doesn't have to be set by hand.
+    # Roblox only honours FFlags on its allowlist and silently ignores the rest
+    # (no penalty), so if this one isn't allowed the cap simply stays as set in
+    # Roblox's own menu (Settings -> Maximum Frame Rate, saved for all games).
+    fflags.DFIntTaskSchedulerTargetFps = 180;
   };
 
   settingsJson = pkgs.writeText "sober-settings.json" (builtins.toJSON soberSettings);

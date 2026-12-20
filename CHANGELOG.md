@@ -12,6 +12,19 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2026-12-20 — Roblox: 180 FPS cap via FFlag
+
+- **What:** Sober's `fflags` get `DFIntTaskSchedulerTargetFps = 180`, in the
+  starting values of `modules/home/roblox.nix` and, once, in the existing
+  `config.json` (backup next to it: `config.json.bak-2026-12-20`).
+- **Why:** The owner doesn't want to set the frame rate by hand. Roblox
+  ignores FFlags that aren't on its allowlist without any penalty, so trying
+  it is safe; whether this flag is allowed couldn't be confirmed. Fallback is
+  Roblox's own "Maximum Frame Rate" setting, which is stored once for all
+  games, not per game.
+- **Files:** `modules/home/roblox.nix`
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-20 — Roblox: tearing for lower mouse latency
 
 - **What:** Roblox's window gets the Hyprland `immediate` rule and
