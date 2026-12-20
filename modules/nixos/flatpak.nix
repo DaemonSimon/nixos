@@ -35,6 +35,13 @@
         appId = "com.core447.StreamController";
         origin = "flathub";
       }
+      # Sober - runs the Android Roblox client on Linux (by Vinegar).
+      # There is no native Linux client and Wine is blocked by Roblox's
+      # anti-cheat, so this is the only working way to play.
+      {
+        appId = "org.vinegarhq.Sober";
+        origin = "flathub";
+      }
     ];
   };
 }

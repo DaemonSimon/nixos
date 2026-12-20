@@ -15,10 +15,44 @@ Scope {
   property string iconFont: "Symbols Nerd Font"
   property bool barVisible: true
 
-  // MPRIS active player
+  // Running screen shares (Hyprland "screencast>>STATE,OWNER" events). Counted so that
+  // two shares at once don't clear the flag when only one of them stops.
+  property int screencasts: 0
+  readonly property bool sharing: screencasts > 0
+
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (event.name !== "screencast") return;
+      if (String(event.data).split(",")[0] === "1") root.screencasts++;
+      else root.screencasts = Math.max(0, root.screencasts - 1);
+    }
+  }
+
+  // Apps (lowercase app id) that have at least one window on a scratchpad (special workspace).
+  // MPRIS can't say which window is playing (one Firefox process owns all its windows), so
+  // while sharing, any player of such an app is treated as possibly coming from the scratchpad.
+  readonly property var scratchpadApps: {
+    const apps = {};
+    for (const t of Hyprland.toplevels.values) {
+      if (!t.workspace || !String(t.workspace.name).startsWith("special")) continue;
+      const id = t.wayland ? t.wayland.appId : (t.lastIpcObject && t.lastIpcObject.class);
+      if (id) apps[String(id).toLowerCase()] = true;
+    }
+    return apps;
+  }
+
+  function fromScratchpad(p) {
+    const ids = [p.desktopEntry, p.identity, String(p.dbusName).split(".")[3]];
+    return ids.some(id => id && root.scratchpadApps[String(id).toLowerCase()]);
+  }
+
+  // MPRIS active player (while sharing, players that might belong to the scratchpad are skipped)
   property var activePlayer: {
-    const players = Mpris.players.values;
-    if (!players || players.length === 0) return null;
+    const all = Mpris.players.values;
+    if (!all || all.length === 0) return null;
+    const players = root.sharing ? all.filter(p => !root.fromScratchpad(p)) : all;
+    if (players.length === 0) return null;
     for (const p of players) {
       if (p.playbackState === MprisPlaybackState.Playing) return p;
     }
