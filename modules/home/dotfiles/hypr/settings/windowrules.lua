@@ -36,6 +36,19 @@ hl.window_rule({
     no_screen_share = true,
 })
 
+-- Roblox (Sober). confine_pointer keeps the mouse inside the window, so
+-- camera turns and fast flicks don't slide onto the side monitors.
+-- Keyboard binds still work, e.g. SUPER + number to leave the workspace.
+-- idle_inhibit = "focus": no screen blanking/lock while you play with a
+-- controller. The window opens on the main 180 Hz monitor.
+hl.window_rule({
+    name            = "roblox",
+    match           = { class = "org\\.vinegarhq\\.Sober" },
+    confine_pointer = true,
+    idle_inhibit    = "focus",
+    monitor         = "DP-2",
+})
+
 -- File picker (yazi in kitty, opened by browser upload/save dialogs)
 hl.window_rule({
     name   = "file-chooser",

@@ -15,6 +15,7 @@
     ./quickemu.nix
     ./xremap.nix
     ./flatpak.nix
+    ./roblox.nix
     ./update.nix
     ./sunshine.nix
     ./kdeconnect.nix

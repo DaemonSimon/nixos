@@ -24,6 +24,7 @@
     ./sunshine.nix
     ./screenshare.nix
     ./spike-tracker.nix
+    ./roblox.nix
     ./limiter-bot.nix
   ];
 

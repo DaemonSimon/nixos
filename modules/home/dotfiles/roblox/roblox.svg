@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Roblox "tilt" mark (tilted square with a square hole) on a dark app tile -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#1f2124"/>
+  <g transform="rotate(15 64 64)">
+    <path fill="#ffffff" fill-rule="evenodd"
+          d="M36 28 h56 a8 8 0 0 1 8 8 v56 a8 8 0 0 1 -8 8 h-56 a8 8 0 0 1 -8 -8 v-56 a8 8 0 0 1 8 -8 z
+             M54 54 v20 h20 v-20 z"/>
+  </g>
+</svg>

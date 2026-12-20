@@ -20,7 +20,7 @@ directory.
 | Git TUI | lazygit |
 | Browser | firefox |
 | Key remapping | xremap, under Hyprland |
-| Flatpak apps | Modrinth App |
+| Flatpak apps | Modrinth App, StreamController, Sober (Roblox) |
 | Backups | duplicati, port 8200 |
 | Remote access | tailscale |
 | Gaming | RSI Launcher via `nix-citizen` |
@@ -48,6 +48,7 @@ directory.
     │   ├── nix.nix           # flakes, unfree, nix-ld, substituters
     │   ├── packages.nix      # environment.systemPackages
     │   ├── quickemu.nix      # quickemu/quickget, kvm group, ~/VMs
+    │   ├── roblox.nix        # gamemode daemon for Sober (Roblox)
     │   ├── services.nix      # duplicati
     │   ├── star-citizen.nix  # rsi-launcher module
     │   ├── traffic-shaping.nix # CAKE anti-ping-spike switch, toggled from the bar
@@ -66,6 +67,7 @@ directory.
         ├── lazyvim.nix       # neovim + LazyVim
         ├── packages.nix      # home.packages
         ├── quickshell.nix    # links dotfiles/quickshell -> ~/.config
+        ├── roblox.nix        # Sober as "Roblox" in the launcher + icon, Sober settings
         ├── screenshare.nix   # portal share picker + Vencord plugin HyprlandScreenShare
         ├── shell.nix
         ├── spike-tracker.nix # logs ping + own traffic every second, `spike-report`
@@ -74,6 +76,7 @@ directory.
             ├── firefox/      # userChrome.css, userContent.css
             ├── hypr/         # hyprland.lua, settings/, scripts/, scheme/
             ├── quickshell/   # QML shell: bar, notifications, wallpaper, osd
+            ├── roblox/       # roblox.svg launcher icon
             └── vesktop/      # hyprland-screenshare/: Vencord plugin (native.js + plugin.js)
 ```
 
