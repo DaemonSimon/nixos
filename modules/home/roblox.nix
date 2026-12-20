@@ -6,14 +6,17 @@
 #    A file with the same desktop ID in ~/.local/share/applications shadows it,
 #    so the launcher shows a single "Roblox" entry with the Roblox logo. It keeps
 #    the roblox:// link handler, so "Join" buttons on roblox.com open Sober.
-# 2. Sober settings: Sober keeps its options in a JSON file it also writes
-#    itself, so it cannot be a read-only store symlink. On every activation we
-#    merge the keys below into it with jq and leave all other keys alone.
-#    Changing one of these keys in Sober's own settings window only lasts until
-#    the next rebuild: change it here instead.
+# 2. Sober settings: only the starting values. Sober owns its config file: it
+#    writes it from its settings menu and puts `//` comment lines on top, so the
+#    file isn't plain JSON. (An earlier version merged our keys with jq on every
+#    rebuild; jq rejected the comments, so the whole file got overwritten.) Now
+#    the values below are written only when the file doesn't exist yet, e.g.
+#    after a reinstall. After that, Sober's settings menu is what counts.
+#    Options: https://vinegarhq.org/Sober/Configuration/index.html
 #
 # Window rules (cursor confined to the window etc.) live in
-# dotfiles/hypr/settings/windowrules.lua, GameMode in modules/nixos/roblox.nix.
+# dotfiles/hypr/settings/windowrules.lua, GameMode and the controller
+# permission in modules/nixos/roblox.nix.
 { pkgs, lib, ... }:
 
 let
@@ -22,17 +25,17 @@ let
 
   configFile = "$HOME/.var/app/${appId}/config/sober/config.json";
 
-  # Sober options we manage. Everything else in config.json stays as Sober wrote it.
+  # Starting values for a fresh config.json. Sober fills in every key missing
+  # here with its own default.
   soberSettings = {
     discord_rpc_enabled = true; # "Playing Roblox: <game>" in Discord (Vesktop's arRPC)
     enable_gamemode = true; # ask GameMode for CPU governor/priority while playing
     server_location_indicator_enabled = true; # show which region the server is in
     close_on_leave = true; # close the window when you leave a game instead of going back to the app
-    bring_back_oof = true; # old "oof" death sound
+    allow_gamepad_permission = true; # controllers; needs the --device=input override (modules/nixos/roblox.nix)
   };
 
   settingsJson = pkgs.writeText "sober-settings.json" (builtins.toJSON soberSettings);
-  jq = "${pkgs.jq}/bin/jq";
 in
 {
   xdg.dataFile."icons/hicolor/scalable/apps/roblox.svg".source = ./dotfiles/roblox/roblox.svg;
@@ -60,16 +63,10 @@ in
 
   home.activation.soberSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     cfg="${configFile}"
-    run mkdir -p "$(dirname "$cfg")"
-    if [ -s "$cfg" ] && ${jq} empty "$cfg" 2>/dev/null; then
-      ${jq} -s '.[0] * .[1]' "$cfg" ${settingsJson} > "$cfg.tmp"
-    else
-      cp ${settingsJson} "$cfg.tmp"
-    fi
-    if cmp -s "$cfg.tmp" "$cfg"; then
-      rm -f "$cfg.tmp"
-    else
-      run mv "$cfg.tmp" "$cfg"
+    # never touch an existing file: that's Sober's (and your settings menu's)
+    if [ ! -e "$cfg" ]; then
+      run mkdir -p "$(dirname "$cfg")"
+      run install -m 644 ${settingsJson} "$cfg"
     fi
   '';
 }

@@ -12,6 +12,24 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2026-12-20 — Sober: controller permission, stop overwriting its config
+
+- **What:** Sober gets the Flatpak `--device=input` permission declaratively
+  (`services.flatpak.overrides`), so the "Permission Update Required" dialog
+  goes away and controllers work. Sober's `config.json` is now only seeded
+  when it doesn't exist; afterwards Sober's settings menu is what counts.
+  `bring_back_oof` dropped.
+- **Why:** The dialog appeared because `allow_gamepad_permission` was on, which
+  needs access to input devices. Sober puts `//` comment lines on top of its
+  config file, so the jq merge from the Roblox entry below saw invalid JSON
+  and replaced the whole file on every rebuild, wiping the owner's own
+  settings (hidpi, gamepad). Seeding once and leaving the file alone was
+  chosen over stripping the comments and merging, because the owner changes
+  settings in Sober's menu and a rebuild shouldn't undo that.
+  `bring_back_oof` is not in Sober's documented options any more.
+- **Files:** `modules/nixos/roblox.nix`, `modules/home/roblox.nix`
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-20 — Launcher highlight stuck on the wrong result
 
 - **What:** In the app launcher the grey bar now always sits on the result
