@@ -233,7 +233,10 @@ Scope {
                 verticalAlignment: Text.AlignVCenter
               }
 
-              onTextChanged: root.selectedIndex = text === "" ? -1 : 0
+              onTextChanged: {
+                root.selectedIndex = text === "" ? -1 : 0;
+                resultsList.positionViewAtBeginning();
+              }
 
               Keys.onEscapePressed: launcherPanel.visible = false
 
@@ -279,15 +282,35 @@ Scope {
           clip: true
           spacing: 2
           boundsBehavior: Flickable.StopAtBounds
-          currentIndex: root.selectedIndex
-          highlightMoveDuration: 150
-          highlightMoveVelocity: -1
 
-          highlight: Rectangle {
+          // No ListView `highlight` on purpose. It follows the view's own
+          // currentIndex, and ListView moves that index along with the item
+          // when the filtered model inserts/removes rows while typing. A plain
+          // `currentIndex: root.selectedIndex` binding doesn't catch up because
+          // selectedIndex is already 0 (no change signal), so the bar stayed on
+          // e.g. the 3rd result while bold text and Enter were on the 1st.
+          // Each delegate now draws its own highlight from root.selectedIndex,
+          // the single source of truth that Enter uses too.
+
+          delegate: Rectangle {
+            id: delegateRoot
+            required property var modelData
+            required property int index
+            readonly property bool selected: root.selectedIndex === index
+
+            Accessible.role: Accessible.Button
+            Accessible.name: (modelData.name ?? "Application") + (modelData.genericName ? " - " + modelData.genericName : "")
+
+            width: resultsList.width
+            height: 44
             radius: 8
-            color: root.theme.bgSelected
-            visible: root.selectedIndex >= 0
+            color: selected ? root.theme.bgSelected : "transparent"
 
+            Behavior on color {
+              ColorAnimation { duration: 120 }
+            }
+
+            // accent bar of the selected row
             Rectangle {
               width: 3
               height: 24
@@ -296,21 +319,8 @@ Scope {
               anchors.left: parent.left
               anchors.leftMargin: 2
               anchors.verticalCenter: parent.verticalCenter
+              visible: delegateRoot.selected
             }
-          }
-
-          delegate: Rectangle {
-            id: delegateRoot
-            required property var modelData
-            required property int index
-
-            Accessible.role: Accessible.Button
-            Accessible.name: (modelData.name ?? "Application") + (modelData.genericName ? " - " + modelData.genericName : "")
-
-            width: resultsList.width
-            height: 44
-            radius: 8
-            color: "transparent"
 
             RowLayout {
               anchors.fill: parent
@@ -349,10 +359,10 @@ Scope {
 
                 Text {
                   text: delegateRoot.modelData.name ?? ""
-                  color: root.selectedIndex === delegateRoot.index ? root.theme.textPrimary : root.theme.textSecondary
+                  color: delegateRoot.selected ? root.theme.textPrimary : root.theme.textSecondary
                   font.pixelSize: 13
                   font.family: root.font
-                  font.bold: root.selectedIndex === delegateRoot.index
+                  font.bold: delegateRoot.selected
                   elide: Text.ElideRight
                   Layout.fillWidth: true
                 }

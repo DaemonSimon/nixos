@@ -12,6 +12,22 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2026-12-20 — Launcher highlight stuck on the wrong result
+
+- **What:** In the app launcher the grey bar now always sits on the result
+  that is bold and that Enter launches (the first one after typing). The list
+  also scrolls back to the top on every new search.
+- **Why:** Typing "rob" showed ROB RUN bold (and Enter launched it) while the
+  bar sat on RSI Launcher. The bar was the ListView's built-in `highlight`,
+  which follows the view's own `currentIndex`. ListView moves that index along
+  with the item when the filtered model inserts/removes rows; the binding to
+  `root.selectedIndex` didn't catch up because selectedIndex stayed 0 (no
+  change signal). Each row now draws its own highlight from `selectedIndex`,
+  so there is one source of truth. The cost is the sliding animation between
+  rows, replaced by a short colour fade.
+- **Files:** `modules/home/dotfiles/quickshell/app-launcher/AppLauncher.qml`
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-20 — Changelog and AI change-log rule
 
 - **What:** New `CHANGELOG.md` (this file). `CLAUDE.md` now requires an entry
