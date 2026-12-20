@@ -12,11 +12,24 @@
 #  6. nix-collect-garbage --delete-older-than 14d + nix-store --optimise
 #  7. commit the lock bump, push
 #
+#     sudo update -m "why you changed it"
+#
+# Same, and the sentence becomes the title of the backup commit.
+#
 #     sudo update -slim
 #
 # Only rebuilds what is in /etc/nixos right now: stages new files (no commit,
 # otherwise nix cannot see them), then steps 3 and 4. No backup commit, no
 # flake update, no flatpaks, no garbage collection, no push.
+#
+# Commit messages are written for whoever reads the history later (you, or an
+# AI handed the repo). If CHANGELOG.md got a new entry (AI assistants must add
+# one, see CLAUDE.md), the entry's title becomes the commit title and its text
+# goes into the body. -m wins over that. Without either, the title names the touched topics
+# (module names like `roblox`, `hypr`, `flake`), its body lists every file as
+# added/changed/removed. The lock-bump commit lists each flake input with old
+# and new revision and date, plus the flatpaks that were updated and the
+# generation switch. Read it with `git log` or `git log --stat` in /etc/nixos.
 #
 # Prints a summary at the end. Stops before step 4 if the build fails
 # (flake.lock is restored if the bump was not committed yet).
@@ -43,12 +56,28 @@ S_REMOTE="-"; S_REBOOT="-"; S_ERROR=""
 KERNEL_BEFORE="unknown"; KERNEL_AFTER="unknown"
 LOCK_BUMPED=0
 
+usage() {
+  printf '\nusage: sudo update [-m "why you changed it"]\n       sudo update -slim\n' >&2
+}
+
 SLIM=0
-case "${1:-}" in
-  "") ;;
-  -slim|--slim) SLIM=1 ;;
-  *) printf 'unknown option: %s\n\nusage: sudo update [-slim]\n' "$1" >&2; exit 1 ;;
-esac
+NOTE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -slim|--slim) SLIM=1 ;;
+    -m|--message)
+      if [ $# -lt 2 ] || [ -z "$2" ]; then
+        printf '%s needs a message\n' "$1" >&2; usage; exit 1
+      fi
+      NOTE="$2"; shift ;;
+    *) printf 'unknown option: %s\n' "$1" >&2; usage; exit 1 ;;
+  esac
+  shift
+done
+if [ "$SLIM" = "1" ] && [ -n "$NOTE" ]; then
+  # -slim never commits, so the message would silently vanish
+  printf -- '-m does nothing with -slim (it commits nothing)\n' >&2; usage; exit 1
+fi
 
 if [ "$(id -u)" -ne 0 ]; then
   printf 'update needs root, run:\n\n    sudo update\n\n' >&2
@@ -94,6 +123,99 @@ join_by() {
   awk -v s="$1" 'NR > 1 { printf "%s", s }
                  { printf "%s", $0 }
                  END { if (NR > 0) printf "\n" }'
+}
+
+# ---- commit message helpers ------------------------------------------------
+
+# Staged paths -> short topic names, one per line:
+#   modules/nixos/roblox.nix, modules/home/roblox.nix -> roblox
+#   modules/home/dotfiles/hypr/...                     -> hypr
+#   scripts/update.sh -> update, flake.nix/.lock -> flake, *.md -> docs
+# default.nix only holds import lists, so it is left out (the module it imports
+# shows up under its own name anyway).
+staged_topics() {
+  as_owner git -C "$REPO" diff --cached --name-only | awk -F/ '
+    $1 == "modules" && $3 == "dotfiles" { print $4; next }
+    $1 == "modules" && NF == 3 {
+      t = $3; sub(/\.nix$/, "", t)
+      if (t != "default") print t
+      next
+    }
+    $1 == "scripts"            { t = $2; sub(/\.[^.]*$/, "", t); print t; next }
+    $1 ~ /^flake\.(nix|lock)$/ { print "flake"; next }
+    $1 ~ /\.md$/               { print "docs"; next }
+    $1 == "hosts"              { print "host"; next }
+                               { print $1 }' | sort -u
+}
+
+# At most 6 topics in a title, the rest as "+N more".
+topics_title() {
+  awk 'NR <= 6 { t = t (NR > 1 ? ", " : "") $0 }
+       END { if (NR > 6) t = t " +" (NR - 6) " more"; print t }'
+}
+
+# One line per staged file: "added    path", capped so a 400-file commit
+# doesn't turn into a 400-line message.
+staged_file_list() {
+  as_owner git -C "$REPO" diff --cached --name-status --find-renames | awk -F'\t' '
+    { n++ }
+    n > 40 { next }
+    $1 ~ /^R/ { printf "renamed  %s -> %s\n", $2, $3; next }
+    $1 == "A" { printf "added    %s\n", $2; next }
+    $1 == "D" { printf "removed  %s\n", $2; next }
+              { printf "changed  %s\n", $2 }
+    END { if (n > 40) printf "... and %d more files\n", n - 40 }'
+}
+
+# The CHANGELOG.md entries added in this commit, without the diff's "+".
+# A brand-new CHANGELOG.md is "added" as a whole, so only what comes after the
+# `<!-- entries -->` marker counts. Leading blank lines are dropped.
+staged_changelog() {
+  as_owner git -C "$REPO" diff --cached -U0 -- CHANGELOG.md | awk '
+    /^\+\+\+ / { next }
+    /^\+/      { l[++n] = substr($0, 2); if (l[n] == "<!-- entries -->") start = n }
+    END {
+      for (i = start + 1; i <= n; i++) {
+        if (!seen && l[i] ~ /^[[:space:]]*$/) continue
+        seen = 1; print l[i]
+      }
+    }'
+}
+
+# Title of the first new entry: "## 2026-12-20 — Roblox via Sober" -> "Roblox via Sober",
+# plus "(+N more)" when several entries were added at once.
+changelog_title() {
+  awk '/^## / {
+         n++
+         if (n == 1) { t = $0; sub(/^## +/, "", t); sub(/^[0-9]{4}-[0-9]{2}-[0-9]{2} *(—|-|·)? */, "", t) }
+       }
+       END { if (n > 1) t = t " (+" (n - 1) " more)"; if (n) print t }'
+}
+
+# `nix flake update` output ->"nixpkgs: a349d4b (2026-12-10) -> 6249d08 (2026-12-18)".
+# Each input is printed as a name line followed by the old and the new URL.
+flake_changes() {
+  printf '%s\n' "$1" | awk '
+    function rev(s, r) {
+      if (match(s, /[?&]rev=[0-9a-f]+/)) { r = substr(s, RSTART, RLENGTH); sub(/.*rev=/, "", r); return substr(r, 1, 7) " " }
+      if (match(s, /\/[0-9a-f]{40}[?\x27]/)) return substr(s, RSTART + 1, 7) " "
+      return ""
+    }
+    function day(s) {
+      if (match(s, /\([0-9]{4}-[0-9]{2}-[0-9]{2}\)/)) return substr(s, RSTART, RLENGTH)
+      return ""
+    }
+    /(Updated|Added) input \x27/ {
+      kind = ($0 ~ /Added/) ? "added" : "updated"
+      name = $0; sub(/.*input \x27/, "", name); sub(/\x27.*/, "", name)
+      k = 0; old = ""; next
+    }
+    name != "" && /\x27/ {
+      k++; v = rev($0) day($0)
+      if (kind == "added")  { printf "%s: added %s\n", name, v; name = ""; next }
+      if (k == 1) old = v
+      else        { printf "%s: %s -> %s\n", name, old, v; name = "" }
+    }'
 }
 
 current_gen() {
@@ -158,12 +280,23 @@ if as_owner git -C "$REPO" diff --cached --quiet; then
   ok "$S_BACKUP"
 else
   N="$(as_owner git -C "$REPO" diff --cached --numstat | wc -l | tr -d ' ')"
-  if [ "$N" = "1" ]; then
-    MSG="update $(date '+%Y-%m-%d %H:%M') (1 file)"
+  TOPICS="$(staged_topics | topics_title)"
+  FILES="$(staged_file_list)"
+  CHANGES="$(staged_changelog)"
+  CL_TITLE="$(printf '%s\n' "$CHANGES" | changelog_title)"
+  # title: your -m sentence, else the new changelog entry, else the topics;
+  # the date is in git anyway
+  if [ -n "$NOTE" ]; then
+    TITLE="$NOTE"
+    BODY="${CHANGES:+$CHANGES$'\n\n'}topics: ${TOPICS:-none}"$'\n\n'"$FILES"
+  elif [ -n "$CL_TITLE" ]; then
+    TITLE="$CL_TITLE"
+    BODY="$CHANGES"$'\n\n'"topics: ${TOPICS:-none}"$'\n\n'"$FILES"
   else
-    MSG="update $(date '+%Y-%m-%d %H:%M') ($N files)"
+    TITLE="update: ${TOPICS:-config} ($N file$([ "$N" = "1" ] || echo s))"
+    BODY="$FILES"
   fi
-  as_owner git -C "$REPO" commit -q -m "$MSG"
+  as_owner git -C "$REPO" commit -q -m "$TITLE" -m "$BODY"
   SHORT="$(as_owner git -C "$REPO" rev-parse --short HEAD)"
   S_BACKUP="$N file(s) committed -> $SHORT"
   ok "$S_BACKUP"
@@ -258,7 +391,12 @@ as_owner git -C "$REPO" add -A
 if as_owner git -C "$REPO" diff --cached --quiet; then
   S_REMOTE="nothing new to commit"
 else
-  as_owner git -C "$REPO" commit -q -m "system update $(date '+%Y-%m-%d %H:%M')"
+  # what moved, so the history shows which nixpkgs/home-manager a generation ran on
+  REC_BODY="$(flake_changes "${FLAKE_OUT:-}")"
+  REC_BODY="${REC_BODY:-flake inputs: unchanged}"
+  REC_BODY="$REC_BODY"$'\n\n'"flatpak: $S_FLATPAK"$'\n'"system: $S_BUILD"
+  REC_TITLE="system update: $S_INPUTS"
+  as_owner git -C "$REPO" commit -q -m "$REC_TITLE" -m "$REC_BODY"
   SHORT="$(as_owner git -C "$REPO" rev-parse --short HEAD)"
   S_REMOTE="committed $SHORT"
 fi

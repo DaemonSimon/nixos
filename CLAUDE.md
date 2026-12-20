@@ -71,6 +71,32 @@ Follow the layout below exactly.
 - If it fixes an upstream problem, adding an entry under *Troubleshooting* in
   `README.md` in the existing format.
 
+## Every change also means: a CHANGELOG.md entry
+
+Every change you make to this repo, however small, gets an entry in
+`CHANGELOG.md`, written before you hand the change over. No exceptions, also
+not for "just a comment" or a follow-up fix to your own change from earlier
+in the same session (update that entry instead of adding a second one).
+
+- Newest entry on top, directly under the `<!-- entries -->` marker.
+- Exactly this format, in English:
+
+  ```markdown
+  ## YYYY-MM-DD — Short title, what changed in a few words
+
+  - **What:** what is different now, in plain words. What the owner notices.
+  - **Why:** the reason: what was asked, what was broken, what was decided
+    and what was rejected (and why). This is the part git can't recover later.
+  - **Files:** `path/one.nix`, `path/two.lua`
+  - **By:** Claude (model name)
+  ```
+
+- The title becomes the git commit title: `scripts/update.sh` reads the new
+  entry from the staged diff and uses it as the commit message, so keep the
+  title short (under ~60 characters) and don't change the format.
+- One entry per topic. Unrelated changes in one session get separate entries.
+- Never edit or delete older entries, except to fix a factual error in one.
+
 ## Checking and applying
 
 - Check without touching the system (allowed, these are not rebuilds):

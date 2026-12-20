@@ -31,6 +31,7 @@ directory.
 .
 ├── flake.nix               # inputs and the single nixosConfiguration
 ├── flake.lock              # pinned revisions — `nix flake update` moves this
+├── CHANGELOG.md            # what changed and why, newest first (AI assistants must add entries)
 ├── hosts
 │   └── nixos
 │       ├── default.nix               # imports the hardware config + modules/nixos

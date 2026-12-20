@@ -1,0 +1,58 @@
+# Changelog
+
+What changed in this config, and why. Newest first.
+
+AI assistants add an entry for every change (rule in `CLAUDE.md`). Your own
+changes can get one too, but don't have to: without an entry, `sudo update`
+still records *what* changed (topics + file list) in the commit message, only
+the *why* is missing. `sudo update -m "why"` adds it in one sentence.
+
+When an entry is new at commit time, `scripts/update.sh` uses its title as the
+commit title and its text as the commit body.
+
+<!-- entries -->
+
+## 2026-12-20 — Changelog and AI change-log rule
+
+- **What:** New `CHANGELOG.md` (this file). `CLAUDE.md` now requires an entry
+  for every change an AI assistant makes. `sudo update` picks up new entries
+  and uses them as the commit message.
+- **Why:** The git history only said `update <date> (<n> files)`, so nobody,
+  human or AI, could tell later what happened or why. The commit message alone
+  can't hold the reason for changes made by an assistant, so it gets written
+  down where the change is made.
+- **Files:** `CHANGELOG.md`, `CLAUDE.md`, `scripts/update.sh`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-20 — update.sh writes readable commit messages
+
+- **What:** The backup commit's title names the touched topics
+  (`update: docs, flatpak, hypr, roblox (8 files)`), its body lists every file
+  as added/changed/removed (capped at 40). The lock-bump commit lists each
+  flake input with old → new revision and date, the updated flatpaks and the
+  generation switch. New option `sudo update -m "why"` sets the title.
+- **Why:** The owner wants the history to be understandable later, also when
+  handing the repo to an AI. The script runs from the bar too, so the default
+  must work without asking anything; `-m` is optional. `-m` with `-slim` is
+  refused because `-slim` never commits and the message would be lost.
+- **Files:** `scripts/update.sh`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-20 — Roblox via Sober, launcher entry, window rules
+
+- **What:** Sober (Flatpak) installed. Shows up as "Roblox" with the Roblox
+  logo in the launcher. Hyprland keeps the cursor inside its window
+  (`confine_pointer`), opens it on DP-2 and blocks idle while focused.
+  GameMode enabled. Sober options (Discord status, GameMode, server region,
+  close on leave, old "oof" sound) are merged into its config on activation.
+- **Why:** There is no Linux Roblox client and Wine is blocked by its
+  anti-cheat, Sober is the only working way. With three monitors the cursor
+  kept sliding off the game window. Sober writes its own config file, so it is
+  merged with jq instead of a read-only symlink. Installing cheat/exploit
+  tools was asked for and declined (account ban risk, malware, against the
+  rules); in-game admin scripts (HD Admin, Adonis) were suggested instead.
+- **Files:** `modules/nixos/flatpak.nix`, `modules/nixos/roblox.nix`,
+  `modules/home/roblox.nix`, `modules/home/dotfiles/roblox/roblox.svg`,
+  `modules/home/dotfiles/hypr/settings/windowrules.lua`, `README.md`,
+  both `default.nix` import lists
+- **By:** Claude (Opus 5.5) — already committed as `df72782`
