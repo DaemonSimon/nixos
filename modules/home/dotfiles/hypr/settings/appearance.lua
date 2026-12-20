@@ -12,7 +12,9 @@ hl.config({
         },
 
         resize_on_border = false,
-        allow_tearing = false,
+        -- Only lets windows with the `immediate` window rule tear (Roblox, see
+        -- windowrules.lua). Everything else stays vsynced as before.
+        allow_tearing = true,
 
         layout = "dwindle",
     },

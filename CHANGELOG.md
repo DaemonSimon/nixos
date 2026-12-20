@@ -12,6 +12,22 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2026-12-20 — Roblox: tearing for lower mouse latency
+
+- **What:** Roblox's window gets the Hyprland `immediate` rule and
+  `general.allow_tearing` is on (only rule-tagged windows tear, everything
+  else stays vsynced). Takes effect while Roblox is fullscreen.
+- **Why:** The mouse felt delayed in Roblox, "like a virtual monitor", and the
+  game felt like 60 FPS. The window was already on DP-2 (180 Hz) and native
+  Wayland, so the delay came from waiting for vsync in a composited window.
+  Fullscreen is not forced by a rule because Sober's dialogs and settings
+  window share the same window class. The 60 FPS feel is Roblox's own frame
+  cap; it is lifted in Roblox's in-game settings (Maximum Frame Rate), not
+  with FFlags, which Roblox now limits to an allowlist.
+- **Files:** `modules/home/dotfiles/hypr/settings/windowrules.lua`,
+  `modules/home/dotfiles/hypr/settings/appearance.lua`
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-20 — Sober: controller permission, stop overwriting its config
 
 - **What:** Sober gets the Flatpak `--device=input` permission declaratively

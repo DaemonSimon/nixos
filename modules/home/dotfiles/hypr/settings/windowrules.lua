@@ -41,12 +41,19 @@ hl.window_rule({
 -- Keyboard binds still work, e.g. SUPER + number to leave the workspace.
 -- idle_inhibit = "focus": no screen blanking/lock while you play with a
 -- controller. The window opens on the main 180 Hz monitor.
+-- immediate: frames go to the screen as soon as they are done instead of
+-- waiting for the next vsync, which is what made the mouse feel delayed.
+-- Needs general.allow_tearing (appearance.lua) and only kicks in while the
+-- window is fullscreen (F11 in Roblox, or SUPER + F11). Side effect: possible
+-- tear lines when Roblox renders faster than 180 FPS; delete the line to go
+-- back to vsync.
 hl.window_rule({
     name            = "roblox",
     match           = { class = "org\\.vinegarhq\\.Sober" },
     confine_pointer = true,
     idle_inhibit    = "focus",
     monitor         = "DP-2",
+    immediate       = true,
 })
 
 -- File picker (yazi in kitty, opened by browser upload/save dialogs)
