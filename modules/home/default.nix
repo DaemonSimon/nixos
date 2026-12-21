@@ -11,6 +11,9 @@
     ./cursor.nix
     ./hypr.nix
     ./hyprshot.nix
+    ./clipboard.nix
+    ./bluetooth.nix
+    ./tresor.nix
     ./quickshell.nix
     ./fish.nix
     ./kitty.nix

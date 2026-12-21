@@ -1,19 +1,75 @@
 # modules/home/streamcontroller.nix
 #
-# Installs the "Discord Deafen" StreamController plugin.
+# Installs the "Discord Deafen" StreamController plugin, and brings back the
+# Stream Deck layout after a reinstall.
 #
 # StreamController runs as a Flatpak whose sandbox cannot read the Nix store,
 # so the plugin cannot simply be symlinked in like most home-manager files.
 # Instead we copy it into the app's data directory on every activation. That
 # directory is shared by the Flatpak and the Nix build of StreamController.
-{ lib, ... }:
+#
+# Layout (which key does what, deck brightness) lives in
+# dotfiles/streamcontroller/layout, in the same folders the app uses
+# (pages/, decks/). It is only copied in when the app has no pages yet, i.e.
+# on a fresh install: afterwards the app's own editor is what counts, and a
+# rebuild never undoes a change made there. After changing the layout in the
+# app, run `streamdeck-save` to copy it back into this repo.
+#
+# Store plugins the layout uses (Media for Spotify/Firefox, MicMute) are
+# pinned below and also only installed when missing, so the Store's
+# auto-update keeps working.
+{ lib, pkgs, ... }:
 
 let
+  dataDir = "$HOME/.var/app/com.core447.StreamController/data";
+
   pluginId = "com_simon_DiscordDeafen";
   pluginSource = ./dotfiles/streamcontroller/discord-deafen;
-  pluginDir = "$HOME/.var/app/com.core447.StreamController/data/plugins/${pluginId}";
+  pluginDir = "${dataDir}/plugins/${pluginId}";
+
+  layoutSource = ./dotfiles/streamcontroller/layout;
+  # where `streamdeck-save` writes; the repo checkout, not the store copy
+  layoutRepo = "/etc/nixos/modules/home/dotfiles/streamcontroller/layout";
+
+  # Store plugins: id = the app's folder name, rev = the commit the Store
+  # installed (it writes it to <plugin>/VERSION).
+  storePlugins = [
+    {
+      id = "com_core447_MediaPlugin";
+      src = pkgs.fetchFromGitHub {
+        owner = "StreamController";
+        repo = "MediaPlugin";
+        rev = "e77ea626dc744fda41f43b0a78d11f099aa6d80a";
+        hash = "sha256-DwEq4hDQVjbr/b9/UlSzqAKNXJs438Xn6xmr/mrbpuM=";
+      };
+    }
+    {
+      id = "com_core447_MicMute";
+      src = pkgs.fetchFromGitHub {
+        owner = "StreamController";
+        repo = "MicMute";
+        rev = "f7eb9541bdcd681780c8b8b860fc6be9e335750f";
+        hash = "sha256-YhbABzN4qsXhPLmhfpL13DzxCP6RoDUSWHglK0fnwQY=";
+      };
+    }
+  ];
+
+  streamdeckSave = pkgs.writeShellScriptBin "streamdeck-save" ''
+    set -eu
+    data="${dataDir}"
+    for sub in pages decks; do
+      from="$data/$sub"; [ "$sub" = decks ] && from="$data/settings/decks"
+      ${pkgs.coreutils}/bin/mkdir -p "${layoutRepo}/$sub"
+      ${pkgs.coreutils}/bin/rm -f "${layoutRepo}/$sub"/*.json
+      ${pkgs.coreutils}/bin/cp "$from"/*.json "${layoutRepo}/$sub/"
+    done
+    ${pkgs.coreutils}/bin/chmod 644 "${layoutRepo}"/*/*.json
+    echo "Stream-Deck-Belegung gespeichert in ${layoutRepo}"
+  '';
 in
 {
+  home.packages = [ streamdeckSave ];
+
   home.activation.installDiscordDeafenPlugin = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     plugin_source="${pluginSource}"
     plugin_dir="${pluginDir}"
@@ -31,4 +87,22 @@ in
       run chmod -R u+w "$plugin_dir"
     fi
   '';
+
+  home.activation.restoreStreamDeckLayout = lib.hm.dag.entryAfter [ "writeBoundary" ] (''
+    data="${dataDir}"
+  '' + lib.concatMapStrings (p: ''
+    if [ ! -d "$data/plugins/${p.id}" ]; then
+      run mkdir -p "$data/plugins/${p.id}"
+      run cp -r "${p.src}/." "$data/plugins/${p.id}/"
+      run chmod -R u+w "$data/plugins/${p.id}"
+      run sh -c 'echo "${p.src.rev}" > "$1"' _ "$data/plugins/${p.id}/VERSION"
+    fi
+  '') storePlugins + ''
+    if ! ls "$data/pages/"*.json >/dev/null 2>&1; then
+      run mkdir -p "$data/pages" "$data/settings/decks"
+      run cp "${layoutSource}/pages/." "$data/pages/" -r
+      run cp -n "${layoutSource}/decks/." "$data/settings/decks/" -r
+      run chmod -R u+w "$data/pages" "$data/settings/decks"
+    fi
+  '');
 }

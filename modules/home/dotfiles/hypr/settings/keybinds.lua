@@ -13,11 +13,13 @@ hl.bind(mainMod .. " + O",         hl.dsp.exec_cmd("qs ipc call monitors toggle"
 hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("qs ipc call monitors refresh"))
 hl.bind(mainMod .. " + C",         hl.dsp.exec_cmd("qs ipc call idle toggle"))
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("qs ipc call bluetooth toggle"))
--- Connect priority Bluetooth devices (mouse + hearing aids)
-hl.bind(mainMod .. " + Insert", hl.dsp.exec_cmd("~/.local/bin/bt-connect-priority.sh"))
+-- Connect priority Bluetooth devices (mouse + hearing aids, modules/home/bluetooth.nix)
+hl.bind(mainMod .. " + Insert", hl.dsp.exec_cmd("bt-connect-priority"))
 
 -- Launch apps
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(terminal))
+-- Clipboard history picker (modules/home/clipboard.nix)
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("clipboard-history"))
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("firefox"))
 hl.bind(mainMod .. " + H", hl.dsp.exec_cmd("code"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(fileManager))

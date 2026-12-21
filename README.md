@@ -32,9 +32,12 @@ directory.
 ├── flake.nix               # inputs and the single nixosConfiguration
 ├── flake.lock              # pinned revisions — `nix flake update` moves this
 ├── CHANGELOG.md            # what changed and why, newest first (AI assistants must add entries)
+├── MANUAL-CHANGES.md       # changes made outside the config, to move in later (AI assistants must add entries)
+├── scripts/einrichtung.sh  # fresh install from a USB stick, see "Fresh install"
+├── secrets/tresor.age      # private files, encrypted (modules/home/tresor.nix)
 ├── hosts
 │   └── nixos
-│       ├── default.nix               # imports the hardware config + modules/nixos
+│       ├── default.nix               # imports the hardware config + modules/nixos, mounts partitions by name
 │       └── hardware-configuration.nix # generated, don't hand-edit
 └── modules
     ├── nixos                 # imported by hosts/nixos/default.nix
@@ -57,6 +60,8 @@ directory.
     │   └── xremap.nix        # evdev-level remaps
     └── home                  # imported by flake.nix, for user simon
         ├── default.nix       # import list for the home side
+        ├── bluetooth.nix     # mouse + hearing aid: SUPER+Insert connect, mouse auto-reconnect
+        ├── clipboard.nix     # clipboard survives closing the source app, "copied" popup, history (SUPER+SHIFT+V)
         ├── cursor.nix        # macOS cursors
         ├── firefox.nix       # profile + preferences
         ├── fish.nix          # abbreviations
@@ -72,12 +77,15 @@ directory.
         ├── screenshare.nix   # portal share picker + Vencord plugin HyprlandScreenShare
         ├── shell.nix
         ├── spike-tracker.nix # logs ping + own traffic every second, `spike-report`
+        ├── streamcontroller.nix # Discord Deafen plugin, Stream Deck layout + Store plugins after a reinstall, `streamdeck-save`
+        ├── tresor.nix        # tresor-speichern / tresor-laden: encrypted private files
         ├── yazi.nix
         └── dotfiles/
             ├── firefox/      # userChrome.css, userContent.css
             ├── hypr/         # hyprland.lua, settings/, scripts/, scheme/
             ├── quickshell/   # QML shell: bar, notifications, wallpaper, osd
             ├── roblox/       # roblox.svg launcher icon
+            ├── streamcontroller/ # discord-deafen/ plugin, layout/ (pages/, decks/)
             └── vesktop/      # hyprland-screenshare/: Vencord plugin (native.js + plugin.js)
 ```
 
@@ -196,23 +204,52 @@ boot menu.
 > Hold an arrow key during boot to reach it, or it flashes past and you
 > land on the newest generation.
 
-## Moving to a new disk
+## Fresh install (reset or new disk)
 
-`hosts/nixos/hardware-configuration.nix` holds the root and EFI UUIDs taken
-from the original install. On a different drive those names do not exist and
-the machine stops at `device not found`. It has happened here once: the
-file pointed at a previous disk until 2026-09-19, and its header comment
-records the values that were replaced.
-
-From an installer, with the new root mounted at `/mnt`:
+From a NixOS USB stick (any live ISO), with a network cable plugged in, one
+command sets everything up. **It wipes the disk you pick**, and asks you to
+type `LÖSCHEN` first:
 
 ```console
-$ nixos-generate-config --root /mnt
-$ cp /mnt/etc/nixos/hardware-configuration.nix /etc/nixos/hosts/nixos/
-$ nixos-install --flake /etc/nixos#nixos
+$ curl -L nix.ossevorth.cc | sudo bash
 ```
 
-The password for `simon` is set during that install, not here.
+`nix.ossevorth.cc` is a redirect rule in Cloudflare (domain `ossevorth.cc`,
+Rules -> Redirect Rules) to the raw script on GitHub. Without the domain, the
+long form works the same:
+`curl -L https://raw.githubusercontent.com/DaemonSimon/nixos/main/scripts/einrichtung.sh | sudo bash`
+
+`scripts/einrichtung.sh` asks everything first (disk + `LÖSCHEN`, password
+of `simon`, Tresor passphrase; the Tresor is opened right away, so a typo
+shows up before anything is wiped). Then it runs on its own: partitions the
+disk, clones this repo to `/etc/nixos` (public, no login), runs
+`nixos-install`, sets the password, restores the Tresor files and reboots. Afterwards only app logins
+(Discord, Steam, Spotify, Firefox), Bluetooth pairing and KDE Connect pairing
+are left.
+
+The partitions get fixed GPT names, `EFI` and `root`, and
+`hosts/nixos/default.nix` mounts them by those names, overriding the UUIDs in
+`hardware-configuration.nix`. So a reformat never needs a config change.
+(Mounting by UUID once left the machine at `device not found`: the file
+pointed at a previous disk until 2026-09-19.) Installing by hand works too,
+as long as the partitions get those two names.
+
+### The Tresor
+
+Private files are kept in `secrets/tresor.age`, encrypted with one
+passphrase (age). The file is public, so the passphrase is the only lock: use
+a long one, and don't lose it. What goes in is listed in
+`modules/home/tresor.nix` (GitHub login, Discord bot token).
+
+- `tresor-speichern`: pack and encrypt the files, then `sudo update` to push.
+  Run it again after a login changed.
+- `tresor-laden`: decrypt them back into `~` (the install script does this).
+
+### What a reinstall does not bring back
+
+Everything done outside the config is listed in `MANUAL-CHANGES.md`, with
+its status. AI assistants add to it whenever they change something by hand
+(rule in `CLAUDE.md` and `~/.claude/CLAUDE.md`).
 
 ## Maintenance
 

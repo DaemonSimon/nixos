@@ -97,6 +97,32 @@ in the same session (update that entry instead of adding a second one).
 - One entry per topic. Unrelated changes in one session get separate entries.
 - Never edit or delete older entries, except to fix a factual error in one.
 
+## Changes outside the config: MANUAL-CHANGES.md
+
+Anything you change on this PC that is **not** in the Nix config gets an
+entry in `MANUAL-CHANGES.md`, in the format at the top of that file. This
+applies anywhere on the PC, also when you work in another folder (e.g.
+`~/Claude-Projekte`) and never touch this repo otherwise: files written by
+hand in `~` or `/etc`, settings changed in an app (Steam, Discord, ...),
+software installed outside Nix (pip, npm, curl installers, Flatpak by hand),
+hand-made systemd units, edits to app data folders.
+
+- Write the entry when you make the change, not later.
+- If you instead put it into the config, it needs no entry here (the
+  CHANGELOG covers it), but update the **Status** of an existing entry for it.
+- The file is public: say where a secret lives, never what it is.
+- No CHANGELOG entry for adding a line to `MANUAL-CHANGES.md` only.
+
+## Fresh install and the Tresor
+
+`scripts/einrichtung.sh` installs this PC from a NixOS USB stick, and
+`modules/home/tresor.nix` keeps private files encrypted in
+`secrets/tresor.age`. When you add a module whose service needs a private
+file in `~`, add that path to the `files` list in `tresor.nix` and tell the
+owner to run `tresor-speichern`. When a change affects partitioning, the
+host name, the user name or the binary caches, update the settings block at
+the top of `einrichtung.sh` too.
+
 ## Checking and applying
 
 - Check without touching the system (allowed, these are not rebuilds):

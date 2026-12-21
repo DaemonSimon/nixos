@@ -12,6 +12,98 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2026-12-21 — Log of manual changes, rule for AI assistants
+
+- **What:** New `MANUAL-CHANGES.md` lists everything done on the PC outside
+  the config, with a status per item. AI assistants must add an entry for
+  every such change, anywhere on the PC (`CLAUDE.md`, plus a new
+  `~/.claude/CLAUDE.md` so sessions in other folders see the rule too).
+  First entries: an xremap override that pins an old version (a bug), the
+  hand-made U-Model service, uv, and `~/Claude-Projekte`.
+- **Why:** The owner wants to know later what was done by hand (e.g. for
+  Steam or the GTA projects) so it can be moved into the config. The rule
+  went into `CLAUDE.md` rather than only the README because that is the file
+  AI assistants read; the README points to it. `~/Claude-Projekte` stays out
+  of the repo: hundreds of GB, partly game files.
+- **Files:** `MANUAL-CHANGES.md`, `CLAUDE.md`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-21 — One-command fresh install, Tresor, mount by name
+
+- **What:** `scripts/einrichtung.sh` sets the PC up from a NixOS USB stick
+  with one command, `curl -L nix.ossevorth.cc | sudo bash` (a Cloudflare
+  redirect to the raw script on GitHub): partitions, clones the repo,
+  installs, sets the password, restores private files, reboots. All
+  questions (disk, password, Tresor passphrase) come first, so the rest runs
+  hands-off. Partitions are mounted by their GPT
+  names (`root`, `EFI`) instead of UUIDs, so a reformat needs no config
+  change. `tresor-speichern` / `tresor-laden` keep private files (GitHub
+  login, bot token) passphrase-encrypted in `secrets/tresor.age`.
+- **Why:** The owner wants a reset to bring everything back without manual
+  work and without logging in anywhere first (that's why the repo is
+  public). A private branch was rejected: branches of a public repo are
+  public too. A private repo was rejected: it needs a login to clone. The
+  UUIDs are overridden in `hosts/nixos/default.nix` because
+  `hardware-configuration.nix` is never hand-edited. The current disk
+  already has these partition names, so nothing changes for the running
+  system.
+- **Files:** `scripts/einrichtung.sh`, `modules/home/tresor.nix`,
+  `modules/home/default.nix`, `hosts/nixos/default.nix`, `README.md`,
+  `CLAUDE.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-21 — Stream Deck layout survives a reinstall
+
+- **What:** The Stream Deck key layout and deck settings are in the repo
+  (`dotfiles/streamcontroller/layout`), plus the two Store plugins it uses
+  (Media, MicMute), pinned to the commits installed now. On a fresh install
+  they are copied in; on an existing install nothing is touched. New command
+  `streamdeck-save` copies the current layout from the app back into the repo.
+- **Why:** The owner wants the PC to come back exactly as before after a
+  reset; the layout and Store plugins only existed in the Flatpak's data
+  folder. Copying only when missing (instead of on every rebuild) was chosen
+  so changes made in the app's editor are never overwritten and the Store's
+  plugin auto-update keeps working. The page file really is named
+  `" main.json"` (leading space, the app's own naming) and is kept that way.
+- **Files:** `modules/home/streamcontroller.nix`,
+  `modules/home/dotfiles/streamcontroller/layout/`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-21 — Bluetooth helper scripts moved into the config
+
+- **What:** `bt-connect-priority` (SUPER+Insert, connects mouse and hearing
+  aid) and the `naga-reconnect` mouse watcher are now built by
+  `modules/home/bluetooth.nix`, with the device addresses in one place. The
+  hand-made copies in `~/.local/bin` and `~/.config/systemd/user` are no
+  longer used; the old unit and its link were renamed to `.bak` because
+  home-manager refused to overwrite the link.
+- **Why:** They existed only on this PC, so a reinstall would have left
+  SUPER+Insert dead and the mouse without auto-reconnect. Behaviour is
+  unchanged. The device addresses are now visible in the public repo (low
+  risk, can move to a private part later).
+- **Files:** `modules/home/bluetooth.nix`, `modules/home/default.nix`,
+  `modules/home/dotfiles/hypr/settings/keybinds.lua`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-21 — Clipboard: persists, "copied" popup, history
+
+- **What:** Copied content stays in the clipboard after the source app or tab
+  is closed (wl-clip-persist). Every copy shows a short "Kopiert" popup with a
+  preview (about 1 s, quickshell). cliphist keeps a history of text and
+  images; SUPER+SHIFT+V opens a fuzzel list to pick an old entry back into the
+  clipboard.
+- **Why:** The owner copied from YouTube or Discord, closed the tab, and the
+  clipboard was empty: on Wayland the content lives in the source app. They
+  also wanted a visible sign that copying worked, and a clipboard history.
+  The popup script hashes the content because wl-clip-persist re-offers the
+  same data, which would otherwise show every popup twice. Password-manager
+  copies (marked sensitive) get no popup and are not stored. SUPER+V was
+  already the terminal, so the picker is on SUPER+SHIFT+V. fuzzel was chosen
+  as a ready-made picker over building a quickshell panel.
+- **Files:** `modules/home/clipboard.nix`, `modules/home/default.nix`,
+  `modules/home/dotfiles/hypr/settings/keybinds.lua`, `README.md`
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-20 — Roblox: 180 FPS cap via FFlag
 
 - **What:** Sober's `fflags` get `DFIntTaskSchedulerTargetFps = 180`, in the
