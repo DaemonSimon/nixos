@@ -12,6 +12,57 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2026-12-22 — Stream Deck key connects the hearing aids
+
+- **What:** New StreamController plugin "Hearing Aids" on the bottom-left
+  key. A press pulls the paired hearing aids (R-Unitron, 80:28:3C:E8:C5:96)
+  over to the PC via BlueZ: turning circle while it works, the label shows
+  the step (Suche…, Gefunden nah/mittel/weit, Verbinde…), green for a moment
+  on success, two red blinks plus the reason on failure. Idle it looks like
+  the other keys: white Bluetooth rune when connected, faint when not,
+  label Verbunden/Getrennt. The StreamController Flatpak gets `org.bluez`
+  on the system bus for this (new `modules/nixos/streamcontroller.nix`).
+  The home module now installs a list of own plugins instead of only
+  Discord Deafen.
+- **Why:** Owner asked for one key to grab the hearing aids from the phone,
+  with no colours or blinking at rest, only a spinner while working and
+  red/green feedback. Talks to BlueZ over D-Bus (dbus-python ships with the
+  app) rather than calling `bluetoothctl`, which is not inside the Flatpak.
+  Not hearing the aids during the scan is not treated as failure, since
+  they are often busy with the phone; connect is tried anyway. The key was
+  also added to the live page, so it shows after restarting the app.
+- **Files:** `modules/nixos/streamcontroller.nix`, `modules/nixos/default.nix`,
+  `modules/home/streamcontroller.nix`,
+  `modules/home/dotfiles/streamcontroller/hearing-aids/`,
+  `modules/home/dotfiles/streamcontroller/layout/pages/ main.json`,
+  `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-22 — Discord stays online while the PC is in use
+
+- **What:** New user service `vesktop-activity`: while mouse or keyboard
+  was used in the last 60 s (swayidle, Hyprland's idle protocol), it calls
+  the new `/active` endpoint of the Vesktop bridge every 30 s, which sends
+  synthetic scroll + keypress events to Discord (two of the three event
+  types Discord listens to, so one change on Discord's side doesn't break
+  it; mouseup left out because it could close open menus). Discord no longer goes "away" just
+  because its window is not focused. The bridge block in
+  `vencordDesktopMain.js` now sits between versioned begin/end marks, so a
+  changed bridge replaces the old one (before, it was appended once and
+  never updated).
+- **Why:** On Windows, Discord asks the OS for the idle time; Vesktop's web
+  client only sees input inside its own window. Electron's
+  `getSystemIdleTime()` was tried first and always returns 0 on Hyprland,
+  so detection had to come from outside. The away/back logic stays with the
+  Vencord plugin CustomIdle (away after 60 min, "Welcome back" button), as
+  the owner wanted; this only supplies the activity signal. Kept deliberately
+  tiny: no logging, one flag file in `$XDG_RUNTIME_DIR`.
+- **Files:** `modules/home/vesktop-activity.nix`, `modules/home/vesktop.nix`,
+  `modules/home/default.nix`,
+  `modules/home/dotfiles/streamcontroller/discord-deafen/vesktop/vencord-bridge.js`,
+  `README.md`
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-21 — Log of manual changes, rule for AI assistants
 
 - **What:** New `MANUAL-CHANGES.md` lists everything done on the PC outside

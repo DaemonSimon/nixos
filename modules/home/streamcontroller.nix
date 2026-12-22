@@ -1,11 +1,13 @@
 # modules/home/streamcontroller.nix
 #
-# Installs the "Discord Deafen" StreamController plugin, and brings back the
-# Stream Deck layout after a reinstall.
+# Installs our own StreamController plugins ("Discord Deafen", "Hearing
+# Aids"), and brings back the Stream Deck layout after a reinstall.
+# Hearing Aids also needs BlueZ access for the Flatpak, granted in
+# modules/nixos/streamcontroller.nix.
 #
 # StreamController runs as a Flatpak whose sandbox cannot read the Nix store,
-# so the plugin cannot simply be symlinked in like most home-manager files.
-# Instead we copy it into the app's data directory on every activation. That
+# so the plugins cannot simply be symlinked in like most home-manager files.
+# Instead we copy them into the app's data directory on every activation. That
 # directory is shared by the Flatpak and the Nix build of StreamController.
 #
 # Layout (which key does what, deck brightness) lives in
@@ -23,9 +25,11 @@
 let
   dataDir = "$HOME/.var/app/com.core447.StreamController/data";
 
-  pluginId = "com_simon_DiscordDeafen";
-  pluginSource = ./dotfiles/streamcontroller/discord-deafen;
-  pluginDir = "${dataDir}/plugins/${pluginId}";
+  # Own plugins: id = folder name in plugins/ (= "id" in its manifest.json).
+  ownPlugins = [
+    { id = "com_simon_DiscordDeafen"; src = ./dotfiles/streamcontroller/discord-deafen; }
+    { id = "com_simon_HearingAids"; src = ./dotfiles/streamcontroller/hearing-aids; }
+  ];
 
   layoutSource = ./dotfiles/streamcontroller/layout;
   # where `streamdeck-save` writes; the repo checkout, not the store copy
@@ -70,14 +74,13 @@ in
 {
   home.packages = [ streamdeckSave ];
 
-  home.activation.installDiscordDeafenPlugin = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    plugin_source="${pluginSource}"
-    plugin_dir="${pluginDir}"
-
+  home.activation.installOwnStreamControllerPlugins = lib.hm.dag.entryAfter [ "writeBoundary" ] (''
     tree_checksum() {
       ( cd "$1" && find . -type f ! -path '*/__pycache__/*' -exec cksum {} + | sort ) | cksum
     }
-
+  '' + lib.concatMapStrings (p: ''
+    plugin_source="${p.src}"
+    plugin_dir="${dataDir}/plugins/${p.id}"
     # Only touch the plugin tree when it differs from the source. Replacing it
     # while StreamController is running makes the live app drop the plugin.
     if [ ! -d "$plugin_dir" ] || [ "$(tree_checksum "$plugin_dir")" != "$(tree_checksum "$plugin_source")" ]; then
@@ -86,7 +89,7 @@ in
       run cp -r "$plugin_source/." "$plugin_dir/"
       run chmod -R u+w "$plugin_dir"
     fi
-  '';
+  '') ownPlugins);
 
   home.activation.restoreStreamDeckLayout = lib.hm.dag.entryAfter [ "writeBoundary" ] (''
     data="${dataDir}"

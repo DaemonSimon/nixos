@@ -1,0 +1,13 @@
+{
+    "version": "1.0.0",
+    "thumbnail": "assets/info.png",
+    "id": "com_simon_HearingAids",
+    "name": "Hearing Aids",
+    "author": "simon",
+    "github": "https://github.com/StreamController/PluginTemplate",
+    "description": "One key that connects the paired hearing aids to this PC over Bluetooth (BlueZ), taking them over from the phone. Shows a turning circle while it works, green on success, red twice on failure.",
+    "short-description": "Connect the hearing aids with one key",
+    "tags": ["Utility"],
+    "minimum-version": "1.0.0",
+    "app-version": "1.0.0"
+}

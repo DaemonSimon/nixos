@@ -1,0 +1,1 @@
+info.png is drawn by icons.py (same Bluetooth rune the key shows).

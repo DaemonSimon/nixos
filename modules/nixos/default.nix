@@ -16,6 +16,7 @@
     ./xremap.nix
     ./flatpak.nix
     ./roblox.nix
+    ./streamcontroller.nix
     ./update.nix
     ./sunshine.nix
     ./kdeconnect.nix

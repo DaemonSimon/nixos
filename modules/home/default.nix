@@ -21,6 +21,7 @@
     ./streamcontroller.nix
     ./kytyps5.nix
     ./vesktop.nix
+    ./vesktop-activity.nix
     ./wallpapers.nix
     ./awww.nix
     ./kdeconnect.nix

@@ -55,6 +55,7 @@ directory.
     │   ├── roblox.nix        # gamemode daemon for Sober (Roblox)
     │   ├── services.nix      # duplicati
     │   ├── star-citizen.nix  # rsi-launcher module
+    │   ├── streamcontroller.nix # lets the StreamController Flatpak talk to BlueZ (hearing aids key)
     │   ├── traffic-shaping.nix # CAKE anti-ping-spike switch, toggled from the bar
     │   ├── users.nix         # simon, wheel + networkmanager
     │   └── xremap.nix        # evdev-level remaps
@@ -77,15 +78,16 @@ directory.
         ├── screenshare.nix   # portal share picker + Vencord plugin HyprlandScreenShare
         ├── shell.nix
         ├── spike-tracker.nix # logs ping + own traffic every second, `spike-report`
-        ├── streamcontroller.nix # Discord Deafen plugin, Stream Deck layout + Store plugins after a reinstall, `streamdeck-save`
+        ├── streamcontroller.nix # Discord Deafen + Hearing Aids plugins, Stream Deck layout + Store plugins after a reinstall, `streamdeck-save`
         ├── tresor.nix        # tresor-speichern / tresor-laden: encrypted private files
+        ├── vesktop-activity.nix # Discord sees mouse/keyboard use outside its window (online like on Windows)
         ├── yazi.nix
         └── dotfiles/
             ├── firefox/      # userChrome.css, userContent.css
             ├── hypr/         # hyprland.lua, settings/, scripts/, scheme/
             ├── quickshell/   # QML shell: bar, notifications, wallpaper, osd
             ├── roblox/       # roblox.svg launcher icon
-            ├── streamcontroller/ # discord-deafen/ plugin, layout/ (pages/, decks/)
+            ├── streamcontroller/ # discord-deafen/ + hearing-aids/ plugins, layout/ (pages/, decks/)
             └── vesktop/      # hyprland-screenshare/: Vencord plugin (native.js + plugin.js)
 ```
 
@@ -306,6 +308,23 @@ it falls back instead of breaking: either it stays out of the way (stock
 dialog, the portal picker shares the main monitor) or only the *Source*
 section goes missing (it shares the last choice). The Vesktop DevTools
 console (`[hypr-share]` lines) says which.
+
+## Online status while away from Vesktop's window
+
+Vesktop runs Discord's web client, which only counts clicks, scrolls and
+key presses inside its own window. Working anywhere else looks like "away".
+`modules/home/vesktop-activity.nix` fixes that the way the Windows app does
+it: the user service `vesktop-activity` uses swayidle to ask Hyprland whether
+mouse or keyboard was touched in the last 60 s, and while that's true it
+calls `http://127.0.0.1:6459/active` every 30 s. That endpoint of the
+mute/deafen bridge (`vesktop.nix`) sends synthetic scroll + keypress
+events to Discord's window. When you leave, the pings stop, and the Vencord plugin
+CustomIdle (away after 60 min, "Welcome back" button) handles the rest.
+
+```console
+$ systemctl --user status vesktop-activity
+$ curl http://127.0.0.1:6459/active        # "active" = bridge is up to date
+```
 
 ## Troubleshooting
 

@@ -1,6 +1,7 @@
 # modules/home/vesktop.nix
 #
 # Keeps the mute/deafen bridge alive inside Vesktop's Vencord install.
+# (The bridge also has /active, used by vesktop-activity.nix.)
 #
 # Vencord's own updater rewrites vencord-custom/vencordDesktopMain.js every time
 # it updates, which throws away the bridge we append to it. So we (1) re-append
@@ -17,10 +18,12 @@ let
   sessionFiles = "${vesktopCfg}/sessionData/vencordFiles";
 
   bridge = ./dotfiles/streamcontroller/discord-deafen/vesktop/vencord-bridge.js;
+  bridgeFile = "${bridge}"; # store path, its hash changes with the bridge's content
   jq = "${pkgs.jq}/bin/jq";
+  awk = "${pkgs.gawk}/bin/awk";
   flock = "${pkgs.util-linux}/bin/flock";
 
-  # Idempotent: only ever appends the bridge, never overwrites Vencord itself.
+  # Idempotent: only (re)places the bridge block, never touches Vencord itself.
   ensureBridge = pkgs.writeShellScript "vesktop-bridge-guard" ''
     set -eu
     cfg=${lib.escapeShellArg vesktopCfg}
@@ -41,24 +44,42 @@ let
     exec 9>"$custom/.bridge.lock"
     ${flock} 9
 
-    # Nothing to do if the bridge is already there.
-    if ! grep -qF '[vc-bridge]' "$main" 2>/dev/null; then
-      # First run ever: assemble a Vencord directory from Vesktop's own files.
-      if [ ! -f "$main" ] && [ -f "$session/vencordDesktopMain.js" ]; then
-        cp "$session/vencordDesktopMain.js" \
-           "$session/vencordDesktopPreload.js" \
-           "$session/vencordDesktopRenderer.js" \
-           "$session/vencordDesktopRenderer.css" \
-           "$session/package.json" \
-           "$custom/"
-      fi
-      if [ -f "$main" ]; then
-        chmod u+w "$main"
-        printf '\n' >> "$main"
-        cat ${bridge} >> "$main"
-        echo "vesktop-bridge: bridge (re)applied to $main"
-      fi
+    # First run ever: assemble a Vencord directory from Vesktop's own files.
+    if [ ! -f "$main" ] && [ -f "$session/vencordDesktopMain.js" ]; then
+      cp "$session/vencordDesktopMain.js" \
+         "$session/vencordDesktopPreload.js" \
+         "$session/vencordDesktopRenderer.js" \
+         "$session/vencordDesktopRenderer.css" \
+         "$session/package.json" \
+         "$custom/"
     fi
+    [ -f "$main" ] || exit 0
+
+    # The bridge sits between begin/end marks that carry its store hash, so a
+    # changed bridge replaces the old one (same scheme as screenshare.nix).
+    begin="/* [vc-bridge-begin ${builtins.baseNameOf bridgeFile}] */"
+    grep -qF "$begin" "$main" && exit 0
+
+    chmod u+w "$main"
+    # Drop an older bridge: a marked block, or the unmarked one from before the
+    # marks existed (from its header comment to the closing brace of its try).
+    ${awk} '
+      index($0, "/* [vc-bridge-begin ") == 1 { marked = 1; next }
+      index($0, "/* [vc-bridge-end] */") == 1 { marked = 0; next }
+      marked { next }
+      index($0, "/* Vesktop control bridge.") == 1 { old = 1; next }
+      old == 1 && index($0, "[vc-bridge] failed to start") { old = 2; next }
+      old == 2 && $0 == "}" { old = 0; next }
+      old { next }
+      { print }
+    ' "$main" > "$main.bridge.tmp"
+    mv "$main.bridge.tmp" "$main"
+    {
+      printf '\n%s\n' "$begin"
+      cat ${bridgeFile}
+      printf '\n%s\n' "/* [vc-bridge-end] */"
+    } >> "$main"
+    echo "vesktop-bridge: bridge (re)applied to $main"
   '';
 
   # Same launcher name, but the guard runs first.

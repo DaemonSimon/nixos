@@ -9,6 +9,13 @@
  *   GET /ping    -> "pong"
  *   GET /mute    -> toggles mute,   returns the button label that was clicked
  *   GET /deafen  -> toggles deafen, returns the button label that was clicked
+ *   GET /active  -> tells Discord "the user is at the computer" (see below)
+ *
+ * /active: Discord's web client (which Vesktop runs) only counts mouseup,
+ * wheel and keypress events inside its own window as activity, so it goes
+ * idle while you work in other windows. Synthetic wheel + keypress events on
+ * `window` reset that timer, exactly like real input would. Called by
+ * modules/home/vesktop-activity.nix while you use mouse or keyboard anywhere.
  */
 try {
   const { BrowserWindow } = require("electron");
@@ -35,6 +42,24 @@ try {
     );
   };
 
+  const poke = async () => {
+    const win = BrowserWindow.getAllWindows().find(
+      w => w.webContents && !w.webContents.isDestroyed()
+    );
+    if (!win) return "no-window";
+
+    return win.webContents.executeJavaScript(
+      // Two of the three event types Discord listens to, so one dropped type
+      // doesn't break it. Synthetic events never scroll or type anything.
+      // (mouseup is left out: it could close an open menu.)
+      `(() => {
+        window.dispatchEvent(new WheelEvent("wheel"));
+        window.dispatchEvent(new KeyboardEvent("keypress"));
+        return "active";
+      })()`
+    );
+  };
+
   const server = http.createServer(async (req, res) => {
     const path = (req.url || "/").split("?")[0];
     let out = "ok";
@@ -43,6 +68,7 @@ try {
       if (path === "/ping") out = "pong";
       else if (path === "/mute") out = await click(["Mute", "Unmute"]);
       else if (path === "/deafen") out = await click(["Deafen", "Undeafen"]);
+      else if (path === "/active") out = await poke();
       else {
         res.writeHead(404);
         return res.end("not found");
