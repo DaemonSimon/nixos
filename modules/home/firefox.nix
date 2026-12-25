@@ -1,10 +1,61 @@
-{ ... }:
+# modules/home/firefox.nix
+# Firefox profile, preferences and the floating menu (dotfiles/firefox).
+#
+# The menu (URL bar + extensions, opened with ^) is drawn by userChrome.css.
+# With jsMenu = true, fx-autoconfig lets Firefox also run JavaScript from the
+# profile's chrome/JS folder; dotfiles/firefox/JS/menu.uc.js then decides when
+# the menu opens and closes. If the script fails, the CSS falls back to the
+# old CSS-only behaviour on its own.
+{ config, lib, pkgs, ... }:
 
+let
+  # true:  JS menu through fx-autoconfig.
+  # false: back to the CSS-only menu exactly as before (also removes the
+  #        loader from the Firefox package). Rebuild, then restart Firefox.
+  jsMenu = true;
+
+  profile = "3p3pbhcm.default";
+  profileDir = "${config.programs.firefox.profilesPath}/${profile}";
+
+  # fx-autoconfig: the userChrome.js loader. Pinned; to update, change rev
+  # and set hash = lib.fakeHash once, the build error prints the real one.
+  fxAutoconfig = pkgs.fetchFromGitHub {
+    owner = "MrOtherGuy";
+    repo = "fx-autoconfig";
+    rev = "dfdab5684faffc112b76ccb1d8cab7f75da0102c"; # 2026-07-23
+    hash = "sha256-bpOt/fD8zZiKbb2sRQHl7eobuGklY9c2QI/jmYi9WE4=";
+  };
+
+  # The loader finds JS/, CSS/ and resources/ relative to utils/chrome.manifest,
+  # so all four live side by side in one store folder. That way the paths stay
+  # right no matter whether Firefox follows the home-manager symlinks or not.
+  chromeDir = pkgs.runCommand "firefox-chrome-js" { } ''
+    mkdir -p $out/CSS $out/resources
+    cp -r ${fxAutoconfig}/profile/chrome/utils $out/utils
+    cp -r ${./dotfiles/firefox/JS} $out/JS
+  '';
+in
 {
+  home.file = lib.mkIf jsMenu {
+    "${profileDir}/chrome/utils".source = "${chromeDir}/utils";
+    "${profileDir}/chrome/JS".source = "${chromeDir}/JS";
+    "${profileDir}/chrome/CSS".source = "${chromeDir}/CSS";
+    "${profileDir}/chrome/resources".source = "${chromeDir}/resources";
+  };
+
   programs.firefox = {
     enable = true;
+
+    # Program-side half of fx-autoconfig: Firefox's autoconfig runs config.js
+    # at startup, which boots the loader from the profile (see chromeDir).
+    # The sandbox has to be off for that in release builds.
+    package = lib.mkIf jsMenu (pkgs.firefox.override {
+      extraPrefsFiles = [ "${fxAutoconfig}/program/config.js" ];
+      extraAutoConfig = ''pref("general.config.sandbox_enabled", false);'';
+    });
+
     profiles.default = {
-      path = "3p3pbhcm.default";
+      path = profile;
       isDefault = true;
 
       # Written to user.js, which Firefox re-applies on every start: anything

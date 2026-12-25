@@ -1,0 +1,13 @@
+{
+    "version": "1.0.0",
+    "thumbnail": "assets/info.png",
+    "id": "com_simon_Microphone",
+    "name": "Microphone",
+    "author": "simon",
+    "github": "https://github.com/StreamController/PluginTemplate",
+    "description": "Full mute (every microphone on the PC) and a Discord-only mute that silences just Vesktop's recording stream, so Discord shows no mute icon and plays no mute sound.",
+    "short-description": "Full mute and hidden Discord-only mute",
+    "tags": ["Utility", "Audio"],
+    "minimum-version": "1.0.0",
+    "app-version": "1.0.0"
+}

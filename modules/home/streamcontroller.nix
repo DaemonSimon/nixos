@@ -1,7 +1,7 @@
 # modules/home/streamcontroller.nix
 #
 # Installs our own StreamController plugins ("Discord Deafen", "Hearing
-# Aids"), and brings back the Stream Deck layout after a reinstall.
+# Aids", "Microphone", "Clips"), and brings back the Stream Deck layout after a reinstall.
 # Hearing Aids also needs BlueZ access for the Flatpak, granted in
 # modules/nixos/streamcontroller.nix.
 #
@@ -17,7 +17,7 @@
 # rebuild never undoes a change made there. After changing the layout in the
 # app, run `streamdeck-save` to copy it back into this repo.
 #
-# Store plugins the layout uses (Media for Spotify/Firefox, MicMute) are
+# Store plugins the layout uses (Media for Spotify/Firefox) are
 # pinned below and also only installed when missing, so the Store's
 # auto-update keeps working.
 { lib, pkgs, ... }:
@@ -29,6 +29,8 @@ let
   ownPlugins = [
     { id = "com_simon_DiscordDeafen"; src = ./dotfiles/streamcontroller/discord-deafen; }
     { id = "com_simon_HearingAids"; src = ./dotfiles/streamcontroller/hearing-aids; }
+    { id = "com_simon_Microphone"; src = ./dotfiles/streamcontroller/microphone; }
+    { id = "com_simon_Clips"; src = ./dotfiles/streamcontroller/clips; }
   ];
 
   layoutSource = ./dotfiles/streamcontroller/layout;
@@ -45,15 +47,6 @@ let
         repo = "MediaPlugin";
         rev = "e77ea626dc744fda41f43b0a78d11f099aa6d80a";
         hash = "sha256-DwEq4hDQVjbr/b9/UlSzqAKNXJs438Xn6xmr/mrbpuM=";
-      };
-    }
-    {
-      id = "com_core447_MicMute";
-      src = pkgs.fetchFromGitHub {
-        owner = "StreamController";
-        repo = "MicMute";
-        rev = "f7eb9541bdcd681780c8b8b860fc6be9e335750f";
-        hash = "sha256-YhbABzN4qsXhPLmhfpL13DzxCP6RoDUSWHglK0fnwQY=";
       };
     }
   ];

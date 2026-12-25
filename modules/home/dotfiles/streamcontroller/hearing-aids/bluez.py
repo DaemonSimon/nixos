@@ -1,14 +1,17 @@
-"""Tiny BlueZ client over the system D-Bus (dbus-python ships with the app).
+"""Reads the hearing aids' state: BlueZ (system D-Bus) + PipeWire.
 
 StreamController runs as a Flatpak; it can only reach BlueZ because
 `modules/nixos/streamcontroller.nix` grants it `org.bluez` on the system bus.
-All calls are blocking, so callers run them in a worker thread.
+BlueZ alone is not enough: it can say "Connected" while no audio profile is
+up (no sound). So "connected" here means BlueZ connected AND PipeWire has
+the aids' output (pulsectl, ships with the app). Connecting itself is done
+by the host script, see host.py. Calls block; run them in a worker thread.
 """
 
 import threading
-import time
 
 import dbus
+import pulsectl
 
 BLUEZ = "org.bluez"
 ADAPTER_IFACE = "org.bluez.Adapter1"
@@ -70,98 +73,18 @@ class Bluez:
         battery = ifaces.get(BATTERY_IFACE, {}).get("Percentage")
         rssi = dev.get("RSSI")
         return {
-            "connected": bool(dev.get("Connected", False)),
+            "connected": bool(dev.get("Connected", False)) and _has_sink(address),
             "battery": int(battery) if battery is not None else None,
             "rssi": int(rssi) if rssi is not None else None,
         }
 
-    # -- connect -----------------------------------------------------------
-
-    def connect(self, address: str, progress, search_seconds: float = 8.0,
-                connect_timeout: float = 30.0) -> dict:
-        """Bring the device over to this PC. `progress(text)` reports each step.
-
-        Steps: switch the adapter on, search until the device is heard (or
-        `search_seconds` pass), then Device1.Connect. Returns status() after.
-        """
-        with self._lock:
-            device_path, adapter_path, ifaces = self._find(address)
-            if ifaces[DEVICE_IFACE].get("Connected"):
-                progress("Schon da")
-                return self._read(address)
-
-            adapter_props = self._props(adapter_path)
-            if not adapter_props.Get(ADAPTER_IFACE, "Powered"):
-                progress("BT an…")
-                try:
-                    adapter_props.Set(ADAPTER_IFACE, "Powered", dbus.Boolean(True))
-                except dbus.DBusException as error:
-                    raise BluezError("BT aus") from error
-                time.sleep(1.0)
-
-            self._search(adapter_path, device_path, progress, search_seconds)
-
-            progress("Verbinde…")
-            device = dbus.Interface(self._get_bus().get_object(BLUEZ, device_path), DEVICE_IFACE)
-            try:
-                device.Connect(timeout=connect_timeout)
-            except dbus.DBusException as error:
-                name = error.get_dbus_name() or ""
-                if name.endswith("InProgress") or name.endswith("AlreadyConnected"):
-                    pass  # someone else is connecting; check the result below
-                elif "Timeout" in name or "NoReply" in name:
-                    raise BluezError("Zeitüberschr.") from error
-                else:
-                    raise BluezError("Abgelehnt") from error
-
-            # Connect() can return before all profiles are up; give it a moment.
-            deadline = time.monotonic() + 5.0
-            while time.monotonic() < deadline:
-                if self._props(device_path).Get(DEVICE_IFACE, "Connected"):
-                    return self._read(address)
-                time.sleep(0.3)
-            raise BluezError("Nicht verb.")
-
-    def _search(self, adapter_path, device_path, progress, seconds):
-        """Scan until the device shows a signal (RSSI) or time runs out.
-
-        The hearing aids are usually busy with the phone, so not hearing them
-        here is no failure: Connect() is tried either way.
-        """
-        progress("Suche…")
-        adapter = dbus.Interface(self._get_bus().get_object(BLUEZ, adapter_path), ADAPTER_IFACE)
-        started = False
-        try:
-            adapter.StartDiscovery()
-            started = True
-        except dbus.DBusException:
-            pass  # already discovering (another app) - fine
-        try:
-            deadline = time.monotonic() + seconds
-            while time.monotonic() < deadline:
-                try:
-                    rssi = self._props(device_path).Get(DEVICE_IFACE, "RSSI")
-                except dbus.DBusException:
-                    rssi = None
-                if rssi is not None:
-                    progress(f"Gefunden {_signal_word(int(rssi))}")
-                    time.sleep(0.6)  # long enough to read the label
-                    return
-                time.sleep(0.4)
-            progress("Nicht gehört")
-            time.sleep(0.6)
-        finally:
-            if started:
-                try:
-                    adapter.StopDiscovery()
-                except dbus.DBusException:
-                    pass
 
 
-def _signal_word(rssi: int) -> str:
-    """RSSI (dBm) as a rough distance word for the label."""
-    if rssi >= -60:
-        return "nah"
-    if rssi >= -75:
-        return "mittel"
-    return "weit"
+def _has_sink(address: str) -> bool:
+    """True when PipeWire has an output for this device (= real sound)."""
+    prefix = "bluez_output." + address.replace(":", "_").upper()
+    try:
+        with pulsectl.Pulse("streamdeck-hearing-aids") as pulse:
+            return any(s.name.upper().startswith(prefix) for s in pulse.sink_list())
+    except Exception:
+        return False

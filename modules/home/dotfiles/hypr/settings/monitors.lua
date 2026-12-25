@@ -1,13 +1,15 @@
 -- Assign workspaces to specific monitors (declarative)
-hl.workspace_rule({ workspace = "1", monitor = "DP-2", persistent = true })
+-- default = true: the workspace a monitor opens with. Without it Hyprland gives a
+-- side monitor the first free number at start (that was 10 on DP-1).
+hl.workspace_rule({ workspace = "1", monitor = "DP-2", persistent = true, default = true })
 hl.workspace_rule({ workspace = "2", monitor = "DP-2", persistent = true })
 hl.workspace_rule({ workspace = "3", monitor = "DP-2", persistent = true })
 hl.workspace_rule({ workspace = "4", monitor = "DP-2", persistent = true })
 for i = 5, 9 do
     hl.workspace_rule({ workspace = tostring(i), monitor = "DP-2" })  -- extra, only shown while in use
 end
-hl.workspace_rule({ workspace = "11", monitor = "DP-1", persistent = true })
-hl.workspace_rule({ workspace = "12", monitor = "HDMI-A-1", persistent = true })
+hl.workspace_rule({ workspace = "11", monitor = "DP-1", persistent = true, default = true })
+hl.workspace_rule({ workspace = "12", monitor = "HDMI-A-1", persistent = true, default = true })
 
 hl.monitor({
     output = "DP-1",

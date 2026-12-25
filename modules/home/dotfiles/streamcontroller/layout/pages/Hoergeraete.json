@@ -1,0 +1,319 @@
+{
+  "keys": {
+    "0x0": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "back"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "1x0": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "L-"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "2x0": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "L"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "3x0": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "L+"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "4x0": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "muteL"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "0x1": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "status"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "1x1": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "R-"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "2x1": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "R"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "3x1": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "R+"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "4x1": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "muteR"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "0x2": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "app"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "1x2": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "B-"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "2x2": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "B"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "3x2": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "B+"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "4x2": {
+      "states": {
+        "0": {
+          "actions": [
+            {
+              "id": "com_simon_HearingAids::RemoteKey",
+              "settings": {
+                "role": "mute"
+              }
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    }
+  }
+}

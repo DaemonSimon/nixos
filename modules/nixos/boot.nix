@@ -6,6 +6,13 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # Newest mainline kernel instead of NixOS' default LTS series, so every
+  # `sudo update` also brings new major versions (amdgpu fixes for the
+  # RX 9070 land there first; on 6.18 LTS the GPU hung twice: "ring sdma1
+  # timeout" -> GPU reset -> Hyprland crashed). If a new kernel misbehaves,
+  # pick the previous generation in the boot menu.
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
   # ── v4l2loopback kernel module ─────────────────────────
   # Grep for this block if a build dies with "conflicting subpath" or
   # "collision" on a modules.dep / modules.alias path:
@@ -27,16 +34,22 @@
   # index already covers v4l2loopback. This is an upstream nixpkgs bug, so
   # the workaround stays until nixpkgs stops shipping the index.
   # See README.md -> Troubleshooting.
+  # Applied to both the default and the latest kernel set (boot.kernelPackages
+  # above), whichever is in use.
   nixpkgs.overlays = [
-    (final: prev: {
-      linuxPackages = prev.linuxPackages.extend (self: super: {
-        v4l2loopback = super.v4l2loopback.overrideAttrs (old: {
-          postInstall = (old.postInstall or "") + ''
-            rm -f $out/lib/modules/*/modules.*
-          '';
+    (final: prev:
+      let
+        stripIndex = kp: kp.extend (self: super: {
+          v4l2loopback = super.v4l2loopback.overrideAttrs (old: {
+            postInstall = (old.postInstall or "") + ''
+              rm -f $out/lib/modules/*/modules.*
+            '';
+          });
         });
-      });
-    })
+      in {
+        linuxPackages = stripIndex prev.linuxPackages;
+        linuxPackages_latest = stripIndex prev.linuxPackages_latest;
+      })
   ];
 
 }

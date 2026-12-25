@@ -1,0 +1,13 @@
+{
+    "version": "1.0.0",
+    "thumbnail": "assets/info.png",
+    "id": "com_simon_Clips",
+    "name": "Clips",
+    "author": "simon",
+    "github": "https://github.com/StreamController/PluginTemplate",
+    "description": "Saves the replay buffer (the last 10 minutes of all monitors, gpu-screen-recorder) with one key; double press opens the newest clip, hold the key to switch the buffer off or on.",
+    "short-description": "Clip the last 10 minutes",
+    "tags": ["Utility", "Recording"],
+    "minimum-version": "1.0.0",
+    "app-version": "1.0.0"
+}

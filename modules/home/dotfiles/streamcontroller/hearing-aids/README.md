@@ -5,9 +5,10 @@ still connected to the phone. Sits bottom left on the deck.
 
 ## What the key shows
 
-- **Idle:** Bluetooth rune, white when the aids are connected, faint when
-  not. Bottom label `Verbunden` / `Getrennt`, top label the battery if the
-  aids report it. No colours, no blinking.
+- **Idle:** connected = Bluetooth rune with a dot on each side, not
+  connected = rune struck through (like `bluetooth-connect` /
+  `bluetooth-off` in Nerd Fonts). No text, no colours, no blinking; a
+  label only appears when something is broken (e.g. `Kein Bluetooth`).
 - **After a press:** a turning circle; the bottom label shows the step:
   `Suche…`, `Gefunden nah/mittel/weit` (signal strength), `Verbinde…`.
 - **Worked:** green for a moment, then idle again.
@@ -17,16 +18,57 @@ still connected to the phone. Sits bottom left on the deck.
 
 ## How
 
-`bluez.py` talks to BlueZ over the system D-Bus: switch the adapter on if
-needed, scan up to 8 s until the aids are heard, then `Device1.Connect`.
-Not hearing them is no failure (they are often busy with the phone);
-connect is tried anyway.
+Connecting runs the host script `hearing-aids-connect`
+(`modules/home/bluetooth.nix`) through `flatpak-spawn --host` (`host.py`),
+because pairing needs bluetoothctl's agent outside the sandbox. Its ladder,
+each step only if the one before gave no sound:
 
-The Flatpak may only use the system bus because
+1. Bluetooth on + pairable; already connected with sound -> done.
+2. Paired: connect the music profile (A2DP) only, twice.
+3. Connected but no sound: disconnect, connect again.
+4. Only if the aids rejected the stored key (else `Nicht erreichbar`,
+   pairing kept): forget the pairing, search, pair fresh, trust,
+   connect. Needs the aids in pairing mode, i.e. switch them off and on,
+   then press the key.
+
+Failure = two red blinks with the reason (`Nicht gefunden` = off or not in
+pairing mode, `HG aus/an!` = not in pairing mode, `Kein Ton`, ...).
+
+"Connected" (icon and green) only counts when BlueZ says connected AND
+PipeWire has the aids' output (`bluez.py`); BlueZ alone sometimes said
+connected without sound. The Flatpak reads BlueZ because
 `modules/nixos/streamcontroller.nix` grants it `org.bluez`.
 
-The address is `HEARING_AIDS_ADDRESS` in `main.py`. The aids must be paired
-once (`bluetoothctl pair <address>`); the key only connects.
+Never the speakers, never the headset profile: see
+`modules/nixos/audio.nix` (silent fallback output, no HFP/HSP).
+The address is `HEARING_AIDS_ADDRESS` in `main.py` and `hearingAid` in
+`modules/home/bluetooth.nix`.
+
+## Settings menu (top right key)
+
+The key with three sliders (main page, top right) opens the page
+`Hoergeraete.json`, which sets the hearing aids through the Unitron
+"Remote Plus" app on the phone, hidden (`remote.py`, host command
+`unitron` from `modules/home/unitron.nix` / `scripts/unitron.py`):
+
+    back     L -   L value  L +   mute L
+    status   R -   R value  R +   mute R
+    app      B <   balance  B >   mute both
+
+- Values: L/R relative to the audiologist's setting (0), balance 0..10
+  from surroundings (U) to media (M). A step shows at once and is
+  confirmed by the app.
+- Status key: tick = everything works. Otherwise it says what is missing
+  and what to do: `Handy?` (not in Wi-Fi / Shizuku not started yet),
+  `App?`, `HG?` (app does not see the hearing aids), `Kein Bild`,
+  `Nicht gesetzt` (app did not react). Press it to check again.
+- A failed press blinks that key red twice with the reason.
+- `App` opens the app in a window on the PC, for everything else (bass,
+  treble, programs).
+- Back by itself after 2 minutes without a press.
+
+All menu keys are the same action (`RemoteKey`); its `role` setting in
+the page file says which key it is.
 
 ## Installation
 

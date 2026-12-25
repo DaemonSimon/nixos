@@ -18,8 +18,11 @@ visible to everyone in the call.
 - **Discord Deafen** - toggles deafen.
 - **Discord Mute** - toggles mute.
 
-The bottom label shows `Deafen`/`Mute` while the bridge is reachable and
-`No bridge` when Vesktop is not running (or the bridge is not installed).
+The keys show no text: Deafen shows headphones, Mute a microphone, struck
+through while deafened / muted, faint while Vesktop (or the bridge) is not
+reachable. The state comes from the bridge's `/state` every 2 s, so a click
+in Discord itself shows up on the deck too. An older bridge without
+`/state` still works; the key then follows its own presses only.
 
 ## Installation
 

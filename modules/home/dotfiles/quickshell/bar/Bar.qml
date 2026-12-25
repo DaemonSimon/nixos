@@ -14,6 +14,8 @@ Scope {
   property string font: "Hack Nerd Font"
   property string iconFont: "Symbols Nerd Font"
   property bool barVisible: true
+  // Only the main monitor shows workspace pills; the side monitors have one workspace each.
+  property string mainScreen: "DP-2"
 
   // Running screen shares (Hyprland "screencast>>STATE,OWNER" events). Counted so that
   // two shares at once don't clear the flag when only one of them stops.
@@ -189,9 +191,10 @@ Scope {
             }
           }
 
-          // Workspaces
+          // Workspaces (main monitor only)
           Row {
             spacing: 4
+            visible: barWin.screen.name === root.mainScreen
 
             Repeater {
               model: Hyprland.workspaces
@@ -200,7 +203,7 @@ Scope {
                 id: wsPill
                 required property var modelData
                 visible: modelData.id > 0 && modelData.monitor !== null && modelData.monitor.name === barWin.screen.name
-                readonly property string label: modelData.id === 11 ? "5" : modelData.id === 12 ? "6" : String(modelData.id)
+                readonly property string label: String(modelData.id)
                 property bool urgentBlink: false
 
                 Accessible.role: Accessible.Button

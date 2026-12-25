@@ -11,6 +11,7 @@
     ./cursor.nix
     ./hypr.nix
     ./hyprshot.nix
+    ./hyprlock.nix
     ./clipboard.nix
     ./bluetooth.nix
     ./tresor.nix
@@ -22,9 +23,14 @@
     ./kytyps5.nix
     ./vesktop.nix
     ./vesktop-activity.nix
+    ./clips.nix
+    ./mpv.nix
     ./wallpapers.nix
     ./awww.nix
     ./kdeconnect.nix
+    ./phone-audio.nix
+    ./unitron.nix
+    ./away-lock.nix
     ./sunshine.nix
     ./screenshare.nix
     ./spike-tracker.nix

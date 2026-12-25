@@ -1,30 +1,15 @@
-import os
-
-from loguru import logger
-
-from src.backend.PluginManager.ActionBase import ActionBase
+from ... import icons
+from ...toggle_key import BridgeToggleAction
 
 
-class DeafenAction(ActionBase):
-    """Toggles Discord deafen through the Vesktop bridge."""
+class DeafenAction(BridgeToggleAction):
+    """Toggles Discord deafen through the Vesktop bridge (headphones icon)."""
 
-    def on_ready(self) -> None:
-        self.plugin_base.prepare_action_defaults(self)
-        self.set_media(
-            media_path=os.path.join(self.plugin_base.PATH, "assets", "info.png"),
-            size=0.75,
-        )
-        self.set_bottom_label(
-            "Deafen" if self.plugin_base.bridge.ping() else "No bridge",
-            font_size=12,
-        )
+    STATE_KEY = "deafen"
+    NAME = "Deafen"
 
-    def on_key_down(self) -> None:
-        try:
-            result = self.plugin_base.bridge.toggle_deafen()
-            logger.info(f"Discord Deafen: bridge replied '{result}'")
-        except Exception as error:
-            logger.error(f"Discord Deafen: {error}")
+    def draw_icon(self, on: bool, available: bool):
+        return icons.headphones(on, available)
 
-    def on_key_up(self) -> None:
-        pass
+    def toggle(self) -> str:
+        return self.plugin_base.bridge.toggle_deafen()

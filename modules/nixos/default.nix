@@ -7,7 +7,10 @@
     ./networking.nix
     ./locale.nix
     ./audio.nix
+    ./bluetooth.nix
+    ./hibernate.nix
     ./desktop.nix
+    ./hyprlock.nix
     ./star-citizen.nix
     ./users.nix
     ./nix.nix
@@ -17,6 +20,7 @@
     ./flatpak.nix
     ./roblox.nix
     ./streamcontroller.nix
+    ./clips.nix
     ./update.nix
     ./sunshine.nix
     ./kdeconnect.nix

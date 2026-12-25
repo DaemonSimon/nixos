@@ -42,10 +42,14 @@ directory.
 └── modules
     ├── nixos                 # imported by hosts/nixos/default.nix
     │   ├── default.nix       # import list for the system side
-    │   ├── audio.nix         # pipewire
+    │   ├── audio.nix         # pipewire; every start defaults to hearing aids out + USB PnP mic in
+    │   ├── bluetooth.nix     # BlueZ: always pairable, re-pairing allowed (hearing aids)
+    │   ├── hibernate.nix     # 32 GiB swap file + resume for suspend-then-hibernate (away-lock)
     │   ├── boot.nix          # systemd-boot, plymouth, quiet console, v4l2loopback fix
+    │   ├── clips.nix         # setcap wrapper for gpu-screen-recorder (replay buffer)
     │   ├── desktop.nix       # hyprland, uwsm, greetd
     │   ├── flatpak.nix       # daemon + declarative flatpak apps
+    │   ├── hyprlock.nix      # PAM service for the lock screen (no hypridle)
     │   ├── kdeconnect.nix    # KDE Connect package + firewall ports 1714-1764
     │   ├── locale.nix        # timezone, locale, keymap
     │   ├── networking.nix    # networkmanager, tailscale
@@ -62,13 +66,19 @@ directory.
     └── home                  # imported by flake.nix, for user simon
         ├── default.nix       # import list for the home side
         ├── bluetooth.nix     # mouse + hearing aid: SUPER+Insert connect, mouse auto-reconnect
+        ├── clips.nix         # replay buffer: last 10 min of all monitors, `clip save` / Stream Deck key
+        ├── mpv.nix           # video player: mouse wheel zooms towards the pointer (for clips)
         ├── clipboard.nix     # clipboard survives closing the source app, "copied" popup, history (SUPER+SHIFT+V)
         ├── cursor.nix        # macOS cursors
-        ├── firefox.nix       # profile + preferences
+        ├── firefox.nix       # profile + preferences, floating menu (jsMenu: fx-autoconfig on/off)
         ├── fish.nix          # abbreviations
         ├── hypr.nix          # links dotfiles/hypr -> ~/.config/hypr
+        ├── hyprlock.nix      # lock screen look, SUPER+L locks (session keeps running)
         ├── hyprshot.nix      # patched screenshot tool
         ├── kdeconnect.nix    # kdeconnectd + tray icon as user services
+        ├── phone-audio.nix   # phone sound over ADB/scrcpy into the hearing aids while they are on the PC
+        ├── unitron.nix       # hearing aids remote: drives the Unitron app on the phone, hidden (scripts/unitron.py)
+        ├── away-lock.nix     # locks the screen when the hearing aids (= owner) walk away from the PC
         ├── kitty.nix
         ├── limiter-bot.nix   # Discord bot: /limit books the anti-spike limiter (scripts/limiter-bot.py)
         ├── lazyvim.nix       # neovim + LazyVim
@@ -78,16 +88,16 @@ directory.
         ├── screenshare.nix   # portal share picker + Vencord plugin HyprlandScreenShare
         ├── shell.nix
         ├── spike-tracker.nix # logs ping + own traffic every second, `spike-report`
-        ├── streamcontroller.nix # Discord Deafen + Hearing Aids plugins, Stream Deck layout + Store plugins after a reinstall, `streamdeck-save`
+        ├── streamcontroller.nix # Discord Deafen, Hearing Aids, Microphone, Clips plugins, Stream Deck layout + Store plugins after a reinstall, `streamdeck-save`
         ├── tresor.nix        # tresor-speichern / tresor-laden: encrypted private files
         ├── vesktop-activity.nix # Discord sees mouse/keyboard use outside its window (online like on Windows)
         ├── yazi.nix
         └── dotfiles/
-            ├── firefox/      # userChrome.css, userContent.css
+            ├── firefox/      # userChrome.css, userContent.css, JS/ (menu.uc.js)
             ├── hypr/         # hyprland.lua, settings/, scripts/, scheme/
             ├── quickshell/   # QML shell: bar, notifications, wallpaper, osd
             ├── roblox/       # roblox.svg launcher icon
-            ├── streamcontroller/ # discord-deafen/ + hearing-aids/ plugins, layout/ (pages/, decks/)
+            ├── streamcontroller/ # discord-deafen/, hearing-aids/, microphone/, clips/ plugins, layout/ (pages/, decks/)
             └── vesktop/      # hyprland-screenshare/: Vencord plugin (native.js + plugin.js)
 ```
 

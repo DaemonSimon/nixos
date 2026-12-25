@@ -10,6 +10,9 @@
  *   GET /mute    -> toggles mute,   returns the button label that was clicked
  *   GET /deafen  -> toggles deafen, returns the button label that was clicked
  *   GET /active  -> tells Discord "the user is at the computer" (see below)
+ *   GET /state   -> JSON {"mute": bool|null, "deafen": bool|null}, read from
+ *                   the same buttons (null = button not found); the deck
+ *                   keys poll it to show the current state
  *
  * /active: Discord's web client (which Vesktop runs) only counts mouseup,
  * wheel and keypress events inside its own window as activity, so it goes
@@ -42,6 +45,29 @@ try {
     );
   };
 
+  // A button counts as "on" when Discord shows it as checked (current
+  // clients: role="switch" aria-checked) or labels it "Unmute"/"Undeafen"
+  // (older clients).
+  const readState = async () => {
+    const win = BrowserWindow.getAllWindows().find(
+      w => w.webContents && !w.webContents.isDestroyed()
+    );
+    if (!win) return JSON.stringify({ mute: null, deafen: null });
+
+    return win.webContents.executeJavaScript(
+      `(() => {
+        const read = (off, on) => {
+          const b = document.querySelector(
+            'button[aria-label="' + off + '"], button[aria-label="' + on + '"]'
+          );
+          if (!b) return null;
+          return b.getAttribute("aria-label") === on || b.getAttribute("aria-checked") === "true";
+        };
+        return JSON.stringify({ mute: read("Mute", "Unmute"), deafen: read("Deafen", "Undeafen") });
+      })()`
+    );
+  };
+
   const poke = async () => {
     const win = BrowserWindow.getAllWindows().find(
       w => w.webContents && !w.webContents.isDestroyed()
@@ -69,6 +95,7 @@ try {
       else if (path === "/mute") out = await click(["Mute", "Unmute"]);
       else if (path === "/deafen") out = await click(["Deafen", "Undeafen"]);
       else if (path === "/active") out = await poke();
+      else if (path === "/state") out = await readState();
       else {
         res.writeHead(404);
         return res.end("not found");

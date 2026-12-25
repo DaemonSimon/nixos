@@ -1,11 +1,15 @@
-# StreamController plugin - one key that connects the hearing aids to this PC.
+# StreamController plugin - connect the hearing aids to this PC, and a menu
+# page that sets them through the Unitron app on the phone (remote.py).
 from loguru import logger
 
 from src.backend.PluginManager.PluginBase import PluginBase
 from src.backend.PluginManager.ActionHolder import ActionHolder
 
 from .bluez import Bluez
+from .remote import Remote
 from .actions.ConnectAction.ConnectAction import ConnectAction
+from .actions.RemoteMenu.RemoteMenu import RemoteMenu
+from .actions.RemoteKey.RemoteKey import RemoteKey
 
 PLUGIN_ID = "com_simon_HearingAids"
 GITHUB_REPO = "https://github.com/StreamController/PluginTemplate"
@@ -23,6 +27,8 @@ class HearingAids(PluginBase):
         # Shared by all keys: `self.plugin_base.bluez` / `.address`.
         self.bluez = Bluez()
         self.address = HEARING_AIDS_ADDRESS
+        # Shared by the menu keys: values and errors from the phone.
+        self.remote = Remote()
 
         self.add_action_holder(
             ActionHolder(
@@ -30,6 +36,23 @@ class HearingAids(PluginBase):
                 action_base=ConnectAction,
                 action_id=f"{PLUGIN_ID}::ConnectAction",
                 action_name="Hörgeräte verbinden",
+            )
+        )
+
+        self.add_action_holder(
+            ActionHolder(
+                plugin_base=self,
+                action_base=RemoteMenu,
+                action_id=f"{PLUGIN_ID}::RemoteMenu",
+                action_name="Hörgeräte-Menü öffnen",
+            )
+        )
+        self.add_action_holder(
+            ActionHolder(
+                plugin_base=self,
+                action_base=RemoteKey,
+                action_id=f"{PLUGIN_ID}::RemoteKey",
+                action_name="Hörgeräte-Menü: Taste (role in settings)",
             )
         )
 

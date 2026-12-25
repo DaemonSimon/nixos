@@ -13,12 +13,18 @@
     pointer-events: none !important;
 }
 
-#navigator-toolbox:has(#urlbar[open]),
+/* Ohne JS (menu.uc.js nicht geladen): Menü erscheint, solange das URL-Dropdown offen ist.
+   Mit JS: menu.uc.js setzt uc-menu-js + uc-menu-open und entscheidet selbst. */
+#navigator-toolbox:not([uc-menu-js]):has(#urlbar[open]),
+#navigator-toolbox[uc-menu-open],
 #navigator-toolbox:has(toolbarbutton:active),
 #navigator-toolbox:has(toolbarbutton[open="true"]) {
     opacity: 1 !important;
     pointer-events: auto !important;
 }
+/* Keine Einblend-Animation hier: Das URL-Dropdown ist seit Firefox 162 ein
+   Popover in der Top-Layer-Ebene und macht opacity/translate der Toolbox nicht
+   mit. Mit Animation fahren oberer und unterer Teil getrennt rein. */
 
 #TabsToolbar,
 #PersonalToolbar,
@@ -156,11 +162,28 @@
 /* ==========================================================================
    7. Sichere Zentrierung der Popups 
    ========================================================================== */
-#customizationui-widget-panel,
-#unified-extensions-panel,
-#downloadsPanel {
+/* Ohne JS: Popups per festem Versatz Richtung Mitte schieben (alter Weg). */
+:root:not(:has(#navigator-toolbox[uc-menu-js])) :is(#customizationui-widget-panel,
+                                                     #unified-extensions-panel,
+                                                     #downloadsPanel) {
     transform: none !important;
-    margin-left: 175px !important; 
+    margin-left: 175px !important;
+}
+
+/* Mit JS: menu.uc.js öffnet die Popups mittig an der Pille. Hier bekommen
+   sie den Look der Pille, damit das Menü zur Extension-Seite wird. */
+:root:has(#navigator-toolbox[uc-menu-js]) :is(#customizationui-widget-panel,
+                                             #unified-extensions-panel,
+                                             #downloadsPanel) {
+    --arrowpanel-background: white !important;
+    --arrowpanel-color: black !important;
+    --arrowpanel-border-color: transparent !important;
+    --arrowpanel-border-radius: 15px !important;
+    --panel-separator-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+.uc-menu-header .subviewbutton-back {
+    fill: black !important;
 }
 
 #customizationui-widget-panel .panel-arrow,

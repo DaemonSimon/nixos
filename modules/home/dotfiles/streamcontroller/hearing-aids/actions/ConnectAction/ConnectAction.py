@@ -1,10 +1,13 @@
 """Key that pulls the hearing aids over to this PC.
 
-Idle:      Bluetooth rune, white when connected, faint when not. Bottom label
-           "Verbunden"/"Getrennt", top label the battery if the aids report it.
+Idle:      Bluetooth rune with a dot on each side when really connected
+           (BlueZ connected AND the aids' audio output exists), struck
+           through when not. No text, unless something is broken (e.g.
+           "Kein Bluetooth"); top label the battery if the aids report it.
            Refreshed every few seconds, only redrawn when something changed.
-Pressed:   a turning circle, the bottom label tells the current step
-           (Suche…, Gefunden nah/mittel/weit, Verbinde…).
+Pressed:   a turning circle, the bottom label tells the current step of the
+           host's fail-safe ladder `hearing-aids-connect` (Verbinde…, Neu
+           verbinden…, Suche…, Entferne alt…, Kopple…), see host.py.
 Success:   green background for a moment, then back to idle.
 Failure:   red background blinks twice, the reason stays on the label for a
            few seconds, then back to idle.
@@ -17,7 +20,7 @@ from loguru import logger
 
 from src.backend.PluginManager.ActionBase import ActionBase
 
-from ... import icons
+from ... import host, icons
 from ...bluez import BluezError
 
 GREEN = [40, 170, 70, 255]
@@ -74,7 +77,8 @@ class ConnectAction(ActionBase):
             status = self.plugin_base.bluez.status(self.plugin_base.address)
             state = (status["connected"], status["battery"], None)
         except BluezError as error:
-            state = (False, None, str(error))
+            # unknown to BlueZ (forgotten) is just "not connected": a press pairs
+            state = (False, None, None if "gekoppelt" in str(error) else str(error))
         except Exception as error:  # never let a poll kill the key
             logger.error(f"Hearing aids: status failed: {error}")
             state = (False, None, "Fehler")
@@ -89,7 +93,7 @@ class ConnectAction(ActionBase):
             self.set_background_color(CLEAR, update=False)
             self.set_media(image=icons.idle(connected), size=0.8, update=False)
             self.set_top_label(f"{battery}%" if battery is not None else "", font_size=12)
-            self.set_bottom_label(problem or ("Verbunden" if connected else "Getrennt"),
+            self.set_bottom_label(problem or "",
                                   font_size=12)
         except Exception as error:
             logger.error(f"Hearing aids: drawing failed: {error}")
@@ -102,13 +106,14 @@ class ConnectAction(ActionBase):
                                    name="hearing-aids-spinner")
         try:
             self.set_top_label("", font_size=12)
-            self._label("Suche…")
+            self._label("Start…")
             spinner.start()
             try:
-                status = self.plugin_base.bluez.connect(self.plugin_base.address, self._label)
-                ok, reason = True, None
-            except BluezError as error:
-                ok, reason = False, str(error)
+                ok, reason = host.connect(self._step)
+                if ok:  # double check: only green when there really is sound
+                    status = self.plugin_base.bluez.status(self.plugin_base.address)
+                    if not status["connected"]:
+                        ok, reason = False, "Kein Ton"
             except Exception as error:
                 logger.error(f"Hearing aids: connect failed: {error}")
                 ok, reason = False, "Fehler"
@@ -117,7 +122,7 @@ class ConnectAction(ActionBase):
 
             if ok:
                 self.set_media(image=icons.idle(True), size=0.8, update=False)
-                self._label("Verbunden")
+                self._label("")
                 self.set_background_color(GREEN)
                 time.sleep(1.2)
                 self._draw_idle((True, status.get("battery"), None))
@@ -142,6 +147,10 @@ class ConnectAction(ActionBase):
                 pass
             self._busy = False
             self._refresh_async()
+
+    def _step(self, text: str) -> None:
+        logger.info(f"Hearing aids: {text}")
+        self._label(text)
 
     def _spin(self, stop: threading.Event) -> None:
         frame = 0

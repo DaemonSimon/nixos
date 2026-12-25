@@ -12,6 +12,319 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2026-12-25 — Newest kernel instead of the LTS series
+
+- **What:** `boot.kernelPackages = pkgs.linuxPackages_latest` (7.3.9 instead
+  of 6.18.68 LTS); every `sudo update` now also brings new major kernel
+  versions. The v4l2loopback index workaround covers both kernel sets.
+  away-lock no longer hibernates after a kernel update until the reboot.
+- **Why:** The RX 9070's copy engine hung twice (2026-12-24 00:43 and
+  2026-12-25 00:30, "ring sdma1 timeout" -> GPU reset, VRAM lost ->
+  Hyprland and every app crashed). amdgpu fixes for this new card land in
+  new kernels first, not in the LTS series. A hibernation image from the
+  old kernel cannot be resumed by a new one.
+- **Files:** `modules/nixos/boot.nix`, `modules/home/away-lock.nix`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-24 — KDE Connect: remote commands, phone clipboard to the PC
+
+- **What:** KDE Connect on the phone ("Run command") now lists commands for
+  the PC: lock, shut down / restart in 60 s and cancel, standby, mute PC
+  sound / microphone, screenshot to the phone, save a clip, hearing aids to
+  the PC / to the phone. They run the new `pc-remote` script, which reports
+  back as a ping notification on the phone. The list is written into the
+  device's runcommand config on every rebuild. Phone clipboard to the PC
+  works automatically (log access granted to KDE Connect over ADB, see
+  MANUAL-CHANGES.md).
+- **Why:** Control the PC from the phone when away from the desk; copying
+  on the phone should not need "Send clipboard" each time. Shutdown waits
+  60 s so a mistap can be cancelled.
+- **Files:** `modules/home/kdeconnect.nix`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-24 — Lock the screen when walking away from the PC
+
+- **What:** New user service `away-lock` locks the screen (hyprlock, like
+  SUPER+L) when the hearing aids' Bluetooth signal stays weak (-20 or less)
+  for 60 s with no keyboard/mouse input in that time (input always wins, a
+  playing video does not), or the connection drops right after weak
+  readings without input. After 1 h without input with the aids away it
+  goes to suspend-then-hibernate (standby, after 1 more hour RAM to disk
+  and off), unless the network is busy (> 200 KiB/s over 60 s: any
+  download) or `wach-bleiben an` is set (also a KDE Connect command).
+  Hibernation gets its own 32 GiB swap file and resume settings
+  (`modules/nixos/hibernate.nix`); a boot check falls back to plain standby
+  if the resume offset ever stops matching. hypridle only marks input idle
+  (no lock of its own, inhibitors ignored). First version used 10 s and
+  locked at the desk. At login it connects the hearing aids; while they are
+  not on the PC at all (no signal), 5 min without input locks (after a
+  reboot the aids stayed on the phone and nothing locked). New root
+  service `bt-rssi` writes the aids' signal strength to /run/bt-rssi every
+  2 s. Never unlocks by itself. Locking also hands the hearing aids to the
+  phone (disconnect from the PC: the phone plays on them directly, no PC
+  sound reaches them); unlocking takes them back automatically.
+- **Why:** The owner always wears the hearing aids, so their signal says
+  whether he is at the desk (measured -8..-14) or gone (bathroom -22..-28).
+  Reading the signal (btmgmt conn-info) needs root, locking needs the user
+  session, hence two services.
+  `CLAUDE.md` now tells every AI to judge "is the owner at the PC" by the
+  hearing aids' signal only.
+- **Files:** `modules/home/away-lock.nix` (new, also hypridle),
+  `modules/nixos/hibernate.nix` (new), `modules/nixos/default.nix`,
+  `modules/home/kdeconnect.nix`, `modules/nixos/bluetooth.nix`,
+  `modules/home/default.nix`, `README.md`, `CLAUDE.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-24 — Stream Deck menu for the hearing aids' settings
+
+- **What:** New key top right on the Stream Deck opens a menu page:
+  volume left / right (step, value, mute), balance surroundings vs. media,
+  mute both, a status key and an "App" key. It drives the Unitron Remote
+  Plus app on the phone over ADB on a hidden virtual display (new
+  `unitron` command and on-demand user service `unitron-display`), reads
+  the values back from the app's screen and checks every link (phone, app,
+  hearing aids); the status key says what is missing and what to do.
+- **Why:** Remote Plus only exists for phones; there is no PC version and
+  the Bluetooth protocol is closed, so the app itself is remote-controlled.
+- **Files:** `scripts/unitron.py`, `modules/home/unitron.nix` (new),
+  `modules/home/default.nix`,
+  `modules/home/dotfiles/streamcontroller/hearing-aids/` (`remote.py`,
+  `remote_icons.py`, `actions/RemoteMenu`, `actions/RemoteKey`, `main.py`,
+  `README.md`), `layout/pages/Hoergeraete.json` (new),
+  `layout/pages/ main.json`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-24 — Phone sound through the PC into the hearing aids
+
+- **What:** New user service `phone-audio`: while the hearing aids are
+  connected to the PC, scrcpy pulls the phone's whole sound output over ADB
+  (USB cable, else Wi-Fi wireless debugging found by mDNS) and plays it into
+  the aids' output, mixed with the PC's sound. The phone is silent while
+  forwarding; when the aids leave the PC, forwarding stops and the phone
+  plays on its own again. Adds android-tools and scrcpy.
+  The phone is also found on port 5555, which Shizuku opens after a phone
+  restart (wireless debugging itself is off again by then).
+- **Why:** At the desk the aids should stay on the PC and still play the
+  phone (TikTok etc.), without switching Bluetooth back and forth. Calls are
+  not forwarded (Android does not allow it).
+- **Files:** `modules/home/phone-audio.nix` (new), `modules/home/default.nix`,
+  `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-24 — Hearing aids: fail-safe connect, never speakers
+
+- **What:** The Stream Deck hearing aids key now runs a fail-safe ladder
+  (new `hearing-aids-connect`): connect the music profile only, reconnect,
+  and only if the aids reject the stored key, forget the pairing, search,
+  pair fresh, trust and connect (switch the aids off and on first). Any
+  other failure (out of range, busy) keeps the pairing ("Nicht erreichbar"),
+  so coming back to the PC needs no off/on. Connect output is logged to
+  $XDG_RUNTIME_DIR/hearing-aids-connect.log. The key only shows
+  "connected" (and green) when the aids' audio output really exists. Sound
+  never falls back to the webcam/HDMI speakers: a silent dummy output
+  ("Stumm - Hörgeräte nicht verbunden") ranks between the aids and every
+  speaker. The Bluetooth headset profile (HFP/HSP, the tinny "phone call"
+  sound and the aids as mic) is switched off. BlueZ is always pairable and
+  allows re-pairing.
+- **Why:** Connecting failed with "Abgelehnt" and needed manual re-pairing:
+  the adapter was not pairable, so the pairing was never bonded (no stored
+  key), and BlueZ also tried the headset profile, which the aids refuse
+  ("Hands-Free ... Connection refused"), failing the whole connect. After
+  a Hyprland crash + login the aids came back on the headset profile
+  (unintelligible); with HFP gone that profile no longer exists. The key
+  showed "connected" from BlueZ alone while there was no sound. The owner
+  wants the aids only, also for private content, so a silent output beats
+  any speaker fallback; speakers still work when picked by hand. HFP is off
+  for every Bluetooth device (there is no BT headset that needs a mic).
+  Pairing runs on the host because it needs bluetoothctl's agent.
+  Also fixed for this and the Clips key: `flatpak-spawn --host` started
+  the command in the app's folder (/app/bin/StreamController), which does
+  not exist on the host, so both keys failed ("Fehler"); now `--directory=/`.
+- **Files:** `modules/nixos/bluetooth.nix`, `modules/nixos/default.nix`,
+  `modules/nixos/audio.nix`, `modules/home/bluetooth.nix`,
+  `modules/home/dotfiles/streamcontroller/hearing-aids/`,
+  `modules/home/dotfiles/streamcontroller/clips/host.py`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-23 — Clip the last 10 minutes (replay buffer + deck key)
+
+- **What:** gpu-screen-recorder now runs as user service `clip-replay` and
+  always keeps the last 10 minutes of all three monitors (side by side in
+  one video at native resolution, AV1 50 Mbit/s, 30 fps, desktop sound +
+  mic). `clip save` or the new Stream Deck key (middle row, left; history
+  symbol) writes them to `~/Videos/Clips`; a notification with an
+  "Ansehen" button follows. Double press opens the newest clip in the new
+  mpv setup (mouse wheel zooms towards the pointer, drag moves, `r`
+  resets), 30 s before its end. Holding the key 0.8 s switches the buffer
+  off/on (struck through = off).
+  Key feedback like the hearing aids key: spinner, green, or red twice.
+- **Why:** Owner wants to look back at things that vanished from the screen
+  quickly. gpu-screen-recorder encodes on the GPU (AMD VCN), so it runs all
+  the time at almost no CPU cost; all monitors go into one video so no
+  screen is missed. Owner wants to zoom into text, hence native resolution
+  and AV1 (sharper than HEVC at the same rate; RDNA3 encodes it). Buffer in
+  RAM with a constant bitrate (50 Mbit/s, about 3.75 GB) instead of on disk,
+  which would write ~1.4 TB a day to the SSD. No media player was
+  installed, so mpv came along (built-in positioning script, no add-ons). KMS capture needs the
+  setcap wrapper from `programs.gpu-screen-recorder` (no password prompt).
+  The deck plugin calls the host `clip` through `flatpak-spawn --host`,
+  which the Flatpak already may do.
+- **Files:** `modules/nixos/clips.nix`, `modules/nixos/default.nix`,
+  `modules/home/clips.nix`, `modules/home/mpv.nix`, `modules/home/default.nix`,
+  `modules/home/streamcontroller.nix`,
+  `modules/home/dotfiles/streamcontroller/clips/`,
+  `modules/home/dotfiles/streamcontroller/layout/pages/ main.json`,
+  `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-23 — Naga side buttons 1-3 as hotbar keys in Roblox; xremap fixed
+
+- **What:** In Roblox (Sober) the Naga V2's side buttons 1-3 send 1-3
+  instead of numpad 1-3; elsewhere they stay numpad keys. xremap now runs
+  with `watch = true` and `Restart=on-failure` from the config.
+- **Why:** Roblox's hotbar only listens to the number row. The remap is
+  limited to Sober so other games and apps that use the numpad mapping keep
+  it. xremap had not been running at all since ~2026-12-20: a hand-made
+  override pinned a garbage-collected xremap path (MANUAL-CHANGES.md). The
+  override's `--watch`/restart behaviour is now in `xremap.nix` (needed for
+  the Bluetooth mouse, whose keyboard device reappears on reconnect) and the
+  override is disabled. Tested: xremap parses the new config and grabs
+  "Naga V2 HS Keyboard". Not tested: that the side buttons really send
+  KP1-KP3 (the owner said numpad; not captured).
+- **Files:** `modules/nixos/xremap.nix`, `MANUAL-CHANGES.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-22 — Firefox menu driven by JavaScript (fx-autoconfig)
+
+- **What:** Firefox can now run own JavaScript for its interface
+  (fx-autoconfig). The floating menu looks the same, but `menu.uc.js`
+  opens and closes it: the Insert key toggles it, Escape or a click into
+  the page closes it and throws away half-typed text. Insert is caught by
+  Firefox before the web page sees it, so no page can swallow it (a
+  fx-autoconfig `<key>` shortcut was tried first and never fired). Ctrl+L
+  is left as Firefox has it and opens the menu too. Like the old CSS, the
+  menu shows exactly while Firefox's URL dropdown is open: showing it on
+  URL bar focus looked detached after switching back to the window (focus
+  comes back, the dropdown does not, and the dropdown paints the surface
+  joining pill and bar).
+  Extension popups, the puzzle-piece panel and downloads now open centered
+  on the pill instead of next to their button (the fixed
+  `margin-left: 175px` is only the no-JS fallback now), look like the pill
+  (white, round corners), and extension popups get Firefox's own subview
+  header "<- Name" whose Back button returns to the menu. Firefox never
+  shows extension popups as a subview inside another menu (their
+  panelview sets `disallowSubView`), so that was not forced; instead the
+  script wraps `PanelMultiView.openPopup` to choose anchor and position.
+  For now the script logs each step to `~/.cache/firefox-menu.log`
+  (`DEBUG` at the top of `menu.uc.js`) to check the key arrives.
+  A slide-in animation was tried and removed again: since Firefox 162 the
+  URL dropdown is a top-layer popover that ignores the toolbox's
+  opacity/translate, so the two halves moved separately.
+  Found on the way: the xremap user service has not started since at
+  least 2026-12-20 (see MANUAL-CHANGES.md, xremap override), so the old
+  ^ -> Ctrl+L remap did nothing. The owner wants Insert inside Firefox
+  instead; xremap itself is left untouched here.
+- **Why:** Owner wants to build more into the menu than CSS can do (it can
+  only hide and move Firefox's own parts). Other browsers were rejected:
+  extensions must keep working, so it has to be Firefox-based, and the owner
+  wants to keep this Firefox. Zen was offered, but its mods are CSS too.
+  Safety: if the script does not load, userChrome.css falls back to the old
+  `:has(#urlbar[open])` logic by itself. `jsMenu = false` in `firefox.nix`
+  gives back exactly the old Firefox package (same derivation, checked).
+  fx-autoconfig is pinned to a commit with a hash, not fetched from master.
+- **Files:** `modules/home/firefox.nix`,
+  `modules/home/dotfiles/firefox/userChrome.css`,
+  `modules/home/dotfiles/firefox/JS/menu.uc.js`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-22 — SUPER+L lock screen (hyprlock)
+
+- **What:** SUPER+L locks the screen. Every monitor shows a blurred picture
+  of itself, the main monitor (DP-2) has clock, date and password field.
+  The session and all apps keep running; the normal password unlocks.
+  No automatic lock on idle.
+- **Why:** Owner wanted a quick lock that does not end the session. hyprlock
+  over a self-made Quickshell lock: a bug in a self-made lock can leave the
+  screen stuck locked, hyprlock is the tested standard. Idle lock (hypridle)
+  left out, owner only asked for locking by hand. That is also why the
+  system side only adds the PAM service: NixOS `programs.hyprlock.enable`
+  switches hypridle on as well.
+- **Files:** `modules/nixos/hyprlock.nix`, `modules/nixos/default.nix`,
+  `modules/home/hyprlock.nix`, `modules/home/default.nix`,
+  `modules/home/dotfiles/hypr/settings/keybinds.lua`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-22 — Workspaces only shown on the main monitor
+
+- **What:** The bar shows workspace pills only on the main monitor (DP-2).
+  The side monitors show none, and the left one no longer starts on a
+  stray workspace 10.
+- **Why:** The side monitors showed "10" and "5" (left) and "6" (right),
+  but only the main monitor is meant to have workspaces. Two causes: the bar
+  drew each monitor's workspaces (11/12 labelled 5/6), and 11/12 were not
+  marked `default`, so at start Hyprland gave DP-1 the first free number (10).
+  SUPER+5 / SUPER+6 for the side monitors stay as they were.
+- **Files:** `modules/home/dotfiles/hypr/settings/monitors.lua`,
+  `modules/home/dotfiles/quickshell/bar/Bar.qml`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-22 — Every start defaults to hearing aids + USB mic
+
+- **What:** After every start the default output is the hearing aids and
+  the default input is the USB PnP mic, without pavucontrol. If the
+  hearing aids connect later, they become the output as soon as they are
+  there. Anything picked by hand afterwards stays until the next start;
+  nothing is hidden, locked or switched back.
+- **Why:** Owner wants a fixed starting point but full freedom afterwards.
+  Done with a top `priority.session` for both devices plus
+  `node.restore-default-targets = false` (WirePlumber no longer brings back
+  the last session's default) and `node.stream.restore-target = false`
+  (apps don't go back to a device they were moved to earlier). Rejected
+  after a first draft: hiding all other devices (allow-list) and switching
+  off the Bluetooth headset profile (A2DP only); owner wants every device
+  to stay usable and Bluetooth to behave as before.
+- **Files:** `modules/nixos/audio.nix`, `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-22 — Full mute + hidden Discord-only mute on the deck
+
+- **What:** New StreamController plugin "Microphone" with two keys. Bottom
+  right: Full Mute, mutes every real microphone on the PC (also the hearing
+  aids' mic). Bottom middle, where the Store MicMute key was: Discord-only
+  Mute, mutes only Vesktop's recording stream in PipeWire, so Discord gets
+  silence without showing a mute icon or playing the mute sound to others.
+  Both keys: no text, microphone icon (Discord-only in a speech bubble),
+  struck through while on. The Store plugin MicMute is no longer pinned
+  for fresh installs (still installed, just unused).
+- **Why:** Owner wants to talk to an AI while in a call without the others
+  hearing the mute sound every time, so the mute must not go through
+  Discord. Muting the stream (source output) instead of the mic keeps other
+  apps hearing you. Discord opens a new stream per call join, hence the
+  re-mute every second while on. Full mute mutes all inputs instead of one
+  named device, so it also covers the hearing aids' mic; monitors and the
+  snd_aloop loopback are skipped (no microphones).
+- **Files:** `modules/home/dotfiles/streamcontroller/microphone/`,
+  `modules/home/streamcontroller.nix`,
+  `modules/home/dotfiles/streamcontroller/layout/pages/ main.json`,
+  `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-22 — Discord deafen key gets a real icon
+
+- **What:** The Deafen key shows headphones instead of an "i" and no more
+  "Deafen" text; struck through while deafened, faint while Vesktop is not
+  reachable (Mute key likewise with a microphone). The Vesktop bridge has a
+  new `/state` endpoint (mute/deafen read from Discord's buttons), polled
+  every 2 s, so a click in Discord itself also shows on the deck.
+- **Why:** Owner disliked the missing logo and the label. Same look as the
+  hearing aids key (white, struck through when "off"). Drawn with Pillow
+  like that key, no icon files. Without `/state` (old bridge still loaded
+  in a running Vesktop) the key falls back to tracking its own presses.
+- **Files:** `modules/home/dotfiles/streamcontroller/discord-deafen/`
+  (`icons.py`, `toggle_key.py`, `vesktop_bridge.py`, both actions,
+  `vesktop/vencord-bridge.js`, `assets/`, `README.md`)
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-22 — Stream Deck key connects the hearing aids
 
 - **What:** New StreamController plugin "Hearing Aids" on the bottom-left
@@ -19,8 +332,9 @@ commit title and its text as the commit body.
   over to the PC via BlueZ: turning circle while it works, the label shows
   the step (Suche…, Gefunden nah/mittel/weit, Verbinde…), green for a moment
   on success, two red blinks plus the reason on failure. Idle it looks like
-  the other keys: white Bluetooth rune when connected, faint when not,
-  label Verbunden/Getrennt. The StreamController Flatpak gets `org.bluez`
+  the other keys, no text: Bluetooth rune with a dot on each side when
+  connected, struck through when not (owner's wish, modelled on the Nerd
+  Font icons bluetooth-connect/-off, instead of a Verbunden label). The StreamController Flatpak gets `org.bluez`
   on the system bus for this (new `modules/nixos/streamcontroller.nix`).
   The home module now installs a list of own plugins instead of only
   Discord Deafen.

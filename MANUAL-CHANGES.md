@@ -29,6 +29,60 @@ deleting the entry.
 
 <!-- entries -->
 
+## 2026-12-24 — Note to the owner's future self about auto-lock / standby
+
+- **Where:** `/home/simon/Claude-Projekte/streamdeck/AN-MICH-SPAETER-sperre-und-standby.md`
+  (new), new section in `~/.claude/CLAUDE.md`
+- **What:** A letter from the owner to himself explaining the auto-lock /
+  standby / hibernate (modules/home/away-lock.nix), how to switch it off,
+  and where the Claude session that built it is. `~/.claude/CLAUDE.md`
+  tells every AI to show it when he complains about it.
+- **Why:** He expects he might hate the automation some day.
+- **Status:** left out on purpose (personal note, expires 2027-12-24: then
+  delete the file, the section and the Claude memory entry)
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-24 — Phone: KDE Connect may read the clipboard in the background
+
+- **Where:** on the phone (Pixel 10 Pro), over ADB from the PC:
+  `adb shell pm grant org.kde.kdeconnect_tp android.permission.READ_LOGS`,
+  `adb shell appops set org.kde.kdeconnect_tp SYSTEM_ALERT_WINDOW allow`,
+  then KDE Connect force-stopped and started again
+- **What:** KDE Connect on the phone gets log access and may draw over other
+  apps, which is how it notices a copy on Android 10+ and sends it to the PC.
+- **Why:** Copying on the phone should land in the PC's clipboard without
+  opening KDE Connect and tapping "Send clipboard".
+- **Status:** left out on purpose (phone setting, not part of the PC
+  config; documented in `modules/home/kdeconnect.nix`). After a phone
+  reset or reinstalling KDE Connect, run the two commands again.
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-23 — xremap override disabled
+
+- **Where:** `~/.config/systemd/user/xremap.service.d/override.conf` renamed to
+  `override.conf.disabled-2026-12-23`, then `systemctl --user daemon-reload`
+  and `systemctl --user restart xremap`
+- **What:** xremap starts again from the unit in the config. Undo: rename the
+  file back and run `daemon-reload`.
+- **Why:** The override pointed at a deleted xremap and kept xremap from
+  starting at all (entry "xremap override pins an old version" below).
+- **Status:** in the config since 2026-12-23 (`modules/nixos/xremap.nix`);
+  the `.disabled` file can be deleted.
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-20 — Sober config: 180 FPS FFlag
+
+- **Where:** `~/.var/app/org.vinegarhq.Sober/config/sober/config.json`
+  (backup next to it: `config.json.bak-2026-12-20`)
+- **What:** `fflags` set to `{"DFIntTaskSchedulerTargetFps": 180}` (the
+  `FFlagExample` placeholder removed). Sober's `//` header lines were dropped
+  in the process; the rest of the settings are unchanged.
+- **Why:** 180 FPS in Roblox without setting it by hand.
+- **Status:** partly in the config: `modules/home/roblox.nix` writes the
+  same flag when the file doesn't exist yet (fresh install). The existing
+  file is left to Sober's settings menu on purpose.
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-21 — nix.ossevorth.cc redirect in Cloudflare
 
 - **Where:** Cloudflare dashboard, domain `ossevorth.cc`: DNS record
@@ -72,10 +126,11 @@ deleting the entry.
   `modules/nixos/xremap.nix` with a fixed store path (xremap 0.15.13 and an
   old `config.yml`), plus `--watch` and restart on failure.
 - **Why:** Probably to restart xremap and re-detect keyboards when it fails.
-- **Status:** open, and it is a bug: changes to `xremap.nix` never take
-  effect while this file exists, and once garbage collection removes that
-  old store path xremap stops starting. Fix: move `--watch`/`Restart` into
-  `xremap.nix`, then delete the override.
+- **Status:** in the config since 2026-12-23 (`modules/nixos/xremap.nix`:
+  `watch = true` + `Restart=on-failure`). The bug had happened: the pinned
+  store path was garbage-collected and xremap crash-looped (3500+ restarts).
+  The override was renamed to `override.conf.disabled-2026-12-23` (systemd
+  ignores it) on 2026-12-23; it can be deleted.
 - **By:** found by Claude (Opus 5.5), made earlier
 
 ## 2026-12-21 — U-Model service (local AI)

@@ -113,6 +113,19 @@ hand-made systemd units, edits to app data folders.
 - The file is public: say where a secret lives, never what it is.
 - No CHANGELOG entry for adding a line to `MANUAL-CHANGES.md` only.
 
+## Is the owner at the PC? Ask the hearing aids
+
+The owner always wears his hearing aids. Anything that needs to know whether
+he is at the desk or away (locking, handing audio to the phone, pausing,
+idle detection, ...) must use the hearing aids' Bluetooth signal strength:
+`/run/bt-rssi/<address>` from the `bt-rssi` service
+(`modules/nixos/bluetooth.nix`); `modules/home/away-lock.nix` shows how and
+has the measured values (desk -8..-14 with short dips to -25, away
+-22..-28; empty file = not connected to the PC). Keyboard/mouse input is the
+one veto on top: whoever is typing is at the desk, so it always wins over a
+weak signal (hypridle marks input idle there). A video playing is NOT a
+sign of presence. Do not build presence on the phone, the Wi-Fi or a camera.
+
 ## Fresh install and the Tresor
 
 `scripts/einrichtung.sh` installs this PC from a NixOS USB stick, and
