@@ -49,6 +49,7 @@ directory.
     │   ├── clips.nix         # setcap wrapper for gpu-screen-recorder (replay buffer)
     │   ├── desktop.nix       # hyprland, uwsm, greetd
     │   ├── flatpak.nix       # daemon + declarative flatpak apps
+    │   ├── gpu.nix           # RX 9070 hang workaround (sdma1), saves GPU crash dumps
     │   ├── hyprlock.nix      # PAM service for the lock screen (no hypridle)
     │   ├── kdeconnect.nix    # KDE Connect package + firewall ports 1714-1764
     │   ├── locale.nix        # timezone, locale, keymap
@@ -65,6 +66,7 @@ directory.
     │   └── xremap.nix        # evdev-level remaps
     └── home                  # imported by flake.nix, for user simon
         ├── default.nix       # import list for the home side
+        ├── ark-cheatengine.nix # Cheat Engine starts with ARK (single player), `ark-cheatengine-install`
         ├── bluetooth.nix     # mouse + hearing aid: SUPER+Insert connect, mouse auto-reconnect
         ├── clips.nix         # replay buffer: last 10 min of all monitors, `clip save` / Stream Deck key
         ├── mpv.nix           # video player: mouse wheel zooms towards the pointer (for clips)
@@ -88,6 +90,7 @@ directory.
         ├── screenshare.nix   # portal share picker + Vencord plugin HyprlandScreenShare
         ├── shell.nix
         ├── spike-tracker.nix # logs ping + own traffic every second, `spike-report`
+        ├── spotify.nix       # Spotify + Spicetify Marketplace (themes/extensions by clicking)
         ├── streamcontroller.nix # Discord Deafen, Hearing Aids, Microphone, Clips plugins, Stream Deck layout + Store plugins after a reinstall, `streamdeck-save`
         ├── tresor.nix        # tresor-speichern / tresor-laden: encrypted private files
         ├── vesktop-activity.nix # Discord sees mouse/keyboard use outside its window (online like on Windows)
@@ -389,3 +392,24 @@ nothing, the build still passes, and this entry plus the overlay in
 > ```json
 > [".../modules/nixos/star-citizen.nix",".../hosts/nixos/hardware-configuration.nix",".../nixos/modules/services/networking/netbird.nix"]
 > ```
+
+### GPU hang takes Hyprland and all apps down
+
+Search the kernel log (`journalctl -k -b`, older boots: `-b -1`) for:
+
+```text
+ring sdma1 timeout
+```
+
+**Cause.** The RX 9070's second copy engine hangs, the driver cannot reset
+only that engine and resets the whole GPU. The video memory is lost, so
+Hyprland and every app using the GPU crash. Hyprland is the victim here, not
+the cause.
+
+**Fix.** `modules/nixos/gpu.nix` sets `amdgpu.vm_update_mode=3`: the CPU
+updates the GPU's page tables instead of the copy engines. It is active
+after a reboot; `cat /sys/module/amdgpu/parameters/vm_update_mode` prints `3`.
+
+**Is it permanent?** No. It is a workaround for a suspected driver or
+firmware bug, and not proven yet. If the hang comes back anyway, remove the
+option and report the bug with the files saved in `/var/log/gpu-crash`.

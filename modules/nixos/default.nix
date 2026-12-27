@@ -10,6 +10,7 @@
     ./bluetooth.nix
     ./hibernate.nix
     ./desktop.nix
+    ./gpu.nix
     ./hyprlock.nix
     ./star-citizen.nix
     ./users.nix

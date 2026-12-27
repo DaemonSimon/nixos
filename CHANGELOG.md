@@ -12,6 +12,55 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2026-12-27 — Cheat Engine starts together with ARK
+
+- **What:** New module `ark-cheatengine.nix`: with
+  `/home/simon/.local/bin/ark-cheatengine %command% -NoBattlEye` in ARK's
+  Steam launch options, Cheat Engine opens about 30 s after the game,
+  attaches to it and closes with it. `ark-cheatengine-install FILE` installs
+  Cheat Engine into ARK's Proton prefix (needed once).
+- **Why:** The owner wants to use Cheat Engine in ARK without extra steps.
+  Meant for single player; it stays off when ARK starts with BattlEye.
+  Rejected: starting it from a terminal or launcher (Steam's sandbox has its
+  own /tmp, so it cannot see the game) and a separate Steam entry with forced
+  Proton (waits until ARK is closed). Cheat Engine itself is not packaged:
+  not in nixpkgs, and its GitHub releases have no installer to download.
+- **Files:** `modules/home/ark-cheatengine.nix`, `modules/home/default.nix`,
+  `README.md`
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-26 — Workaround for GPU hangs that kill Hyprland
+
+- **What:** New module `gpu.nix`: the kernel option
+  `amdgpu.vm_update_mode=3` lets the CPU update the GPU's page tables
+  (active after a reboot). If the GPU still hangs, its crash dump and the
+  kernel log are saved to `/var/log/gpu-crash` (newest 5).
+- **Why:** The newest kernel did not help: "ring sdma1 timeout" -> GPU
+  reset -> everything crashed again on 2026-12-26 17:56 with 7.4.0 (also
+  12-20, 12-24, 12-25). The log names no program, so the stuck job came
+  from the driver; on 6.18 only page table updates fit. Likely, not proven.
+  Rejected: switching sdma1 off through debugfs (the kernel would log a
+  warning each time it skips it). Hyprland itself cannot survive
+  a reset with lost video memory. The two crashes on 12-11 were different:
+  the GPU ran out of memory.
+- **Files:** `modules/nixos/gpu.nix`, `modules/nixos/default.nix`,
+  `README.md`
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-26 — Spotify with Spicetify Marketplace
+
+- **What:** Spotify now comes patched with Spicetify and has a "Marketplace"
+  entry where themes, extensions and CSS snippets are installed by clicking.
+  New flake input `spicetify-nix`; plain `spotify` left `packages.nix`.
+- **Why:** The owner wants to customize Spotify himself, inside the app,
+  instead of getting a fixed look from the config. The built-in theme is an
+  empty one named "marketplace", because Marketplace refuses to install
+  themes otherwise. The normal Spicetify installer cannot patch Spotify in
+  the read-only Nix store, so it is built in through `spicetify-nix`.
+- **Files:** `flake.nix`, `flake.lock`, `modules/home/spotify.nix`,
+  `modules/home/packages.nix`, `modules/home/default.nix`, `README.md`
+- **By:** Claude (Opus 5.6)
+
 ## 2026-12-25 — Newest kernel instead of the LTS series
 
 - **What:** `boot.kernelPackages = pkgs.linuxPackages_latest` (7.3.9 instead

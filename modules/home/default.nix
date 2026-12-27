@@ -34,7 +34,9 @@
     ./sunshine.nix
     ./screenshare.nix
     ./spike-tracker.nix
+    ./spotify.nix
     ./roblox.nix
+    ./ark-cheatengine.nix
     ./limiter-bot.nix
   ];
 

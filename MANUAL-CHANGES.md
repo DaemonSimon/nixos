@@ -29,6 +29,82 @@ deleting the entry.
 
 <!-- entries -->
 
+## 2026-12-27 — Strata engine and Control downloaded outside Nix
+
+- **Where:** `~/Claude-Projekte/u-model/strata-engine/` (AMD engine
+  `hip-rx9070`, Qwen4 engine, Strata Control 0.1.96 with its own bundled
+  Python), `~/Claude-Projekte/u-model/strata-data/`,
+  `~/.local/state/strata/` (launch logs and settings), wrapper
+  `~/Claude-Projekte/u-model/strata.sh`
+- **What:** `strata update` (from nixpkgs `strata-cli`, run with
+  `nix build --out-link`) downloaded the signed engine and a newer Control
+  from github.com/Niko1221/Strata. `strata.sh` runs that newer Control,
+  because the nixpkgs CLI (0.2.31, Control 0.1.80) does not hand over to it
+  and is too old for the Qwen4 engine. Model files (Qwen4-35B-A3B Ultra
+  abliterated) are in `u-model/strata-models/`.
+  `u-model/gpu.sh` switches the GPU between Strata (chat) and ComfyUI
+  (images); `u-model/start.sh` now starts Strata instead of Ollama plus
+  `u-model/gpu-waechter.py` (proxy on 127.0.0.1:8091 and 8189 that switches
+  the GPU on demand). Open WebUI makes images in the chat with Krea-2 through
+  ComfyUI (settings stored in `u-model/webui-data`). The separate
+  Bildgenerator web app is no longer started.
+  The old Ollama model (21 GB) was deleted.
+- **Why:** Local chat model with MoE expert offloading for U-Model.
+- **Status:** open. Fits nowhere in the config until nixpkgs `strata-cli`
+  is new enough; the binaries are prebuilt downloads (run through nix-ld).
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-27 — Krea-2 image model in the Bildgenerator
+
+- **Where:** `~/Claude-Projekte/Bildgenerator/server.py` (new style "krea"),
+  `~/Claude-Projekte/ComfyUI/models/` (krea2 turbo, qwen3vl 4b text encoder,
+  qwen image VAE, Krea-2 realism LoRA); removed the unused Chroma1-HD, T5
+  and `vae/ae.safetensors`
+- **What:** New realistic photo style in the image generator; unused image
+  models deleted to free disk space.
+- **Why:** More natural photos; disk was 97 % full.
+- **Status:** left out on purpose (project files and model downloads, see
+  the `~/Claude-Projekte` entry)
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-26 — U-Model app launcher and home symlinks (logged late)
+
+- **Where:** `~/.local/share/applications/u-model.desktop` (app-menu entry,
+  runs `~/Claude-Projekte/u-model/u-model-app.sh`); symlinks `~/u-model` and
+  `~/ComfyUI` pointing into `~/Claude-Projekte/`
+- **What:** Menu entry "U-Model" opens Open WebUI as a Chromium app window
+  and stops the `u-model` user service when the window closes. The symlinks
+  keep old paths working after the move to `~/Claude-Projekte` (ComfyUI's
+  `.venv` has absolute paths). Made 2026-12-14 to 2026-12-17.
+- **Why:** Start the local AI like a normal app.
+- **Status:** open. Lost on reinstall; the launcher could become an
+  `xdg.desktopEntries` entry in home-manager.
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-26 — Map of the Home Assistant setup
+
+- **Where:** `~/Claude-Projekte/home_assistant/ha-karte.html` and
+  `karte-bauen.mjs` (builds the page: `node karte-bauen.mjs`)
+- **What:** A local SVG map of which devices, bridges and automations are
+  connected. Home Assistant itself was only read, not changed.
+- **Why:** The owner wanted to see at a glance what talks to what.
+- **Status:** left out on purpose (project file, private home details)
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-26 — Visible browser for Claude (Playwright MCP)
+
+- **Where:** `claude mcp add-json -s user browser ...` (entry
+  `mcpServers.browser` in `~/.claude.json`); `~/.local/share/claude-browser/`
+  with `playwright-mcp` (`nix build --out-link` of nixpkgs `playwright-mcp`
+  0.0.84), `profile/` (browser profile, holds logins: private) and `output/`
+  (page snapshots, screenshots)
+- **What:** Every Claude Code session can drive its own Chromium window. The
+  window is visible, sandboxed and separate from Firefox; logins made in it
+  are kept. Undo: `claude mcp remove -s user browser` and delete the folder.
+- **Why:** The owner wants Claude to use a browser while he can watch.
+- **Status:** open
+- **By:** Claude (Opus 5.6)
+
 ## 2026-12-24 — Note to the owner's future self about auto-lock / standby
 
 - **Where:** `/home/simon/Claude-Projekte/streamdeck/AN-MICH-SPAETER-sperre-und-standby.md`

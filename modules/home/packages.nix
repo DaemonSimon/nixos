@@ -5,7 +5,7 @@
 {
     home.packages = with pkgs; [
         prismlauncher
-        spotify
+        # spotify is provided by programs.spicetify (see ./spotify.nix) - not here
         localsend
         onlyoffice-desktopeditors
         code
