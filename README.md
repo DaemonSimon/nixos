@@ -345,6 +345,24 @@ $ curl http://127.0.0.1:6459/active        # "active" = bridge is up to date
 Failures that come from an upstream package rather than from this config.
 Each entry leads with the exact text to search for in the build log.
 
+### Ollama cannot download shaderc
+
+Search the build log for:
+
+```text
+Could not resolve host: codeload.github.com
+```
+
+**Cause.** `ollama-vulkan` 0.40.26 in nixpkgs downloads shaderc while
+building, and the Nix sandbox has no network.
+
+**Fix.** `modules/nixos/ollama.nix` takes Ollama 0.40.21 from an older, pinned
+nixpkgs.
+
+**Is it permanent?** No. Once
+[nixpkgs #606755](https://github.com/NixOS/nixpkgs/pull/606755) has reached
+`nixos-unstable`, the pin and this entry can both be deleted.
+
 ### v4l2loopback module index collision
 
 Search the build log for:

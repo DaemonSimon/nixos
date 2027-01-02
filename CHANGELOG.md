@@ -12,6 +12,19 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2027-01-02 — Ollama pinned to 0.40.21, update fixed
+
+- **What:** Ollama comes from an older nixpkgs (0.40.21, ready-made from the
+  cache). Everything else keeps updating normally.
+- **Why:** `sudo update` failed: `ollama-vulkan` 0.40.26 downloads shaderc
+  during the build, which the Nix sandbox blocks. Going back to the old lock
+  does not help, it has the same broken version. Removing Ollama was
+  considered, but the search field of the Reddit userscript uses it. 0.40.21
+  was tested with the model on the RX 9070 XT. Undo the pin once
+  https://github.com/NixOS/nixpkgs/pull/606755 is in nixos-unstable.
+- **Files:** `modules/nixos/ollama.nix`, `README.md`
+- **By:** Claude (Opus 5.6)
+
 ## 2027-01-01 — Roblox shows up in Discord
 
 - **What:** Sober (Roblox) may now reach Discord's local socket, so Discord
