@@ -50,6 +50,12 @@
             "KP1" = "KEY_1";
             "KP2" = "KEY_2";
             "KP3" = "KEY_3";
+            # With Ctrl held, xremap would pass Ctrl on and send Ctrl+1-3, which
+            # is Hyprland's workspace switch (keybinds.lua). These entries let
+            # go of Ctrl for the key press, so only the hotbar slot changes.
+            "C-KP1" = "KEY_1";
+            "C-KP2" = "KEY_2";
+            "C-KP3" = "KEY_3";
           };
         }
       ];

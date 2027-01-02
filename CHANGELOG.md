@@ -12,6 +12,173 @@ commit title and its text as the commit body.
 
 <!-- entries -->
 
+## 2027-01-01 — Roblox shows up in Discord
+
+- **What:** Sober (Roblox) may now reach Discord's local socket, so Discord
+  can show which Roblox game is being played.
+- **Why:** The owner wants Discord to show his games and Spotify properly.
+  Steam games, Minecraft (Prism) and the Spotify link were checked and need
+  no change; only Roblox was cut off, because the Flatpak sandbox hides the
+  socket. The matching switch in Sober's own settings was off and was turned
+  on by hand (MANUAL-CHANGES.md).
+- **Files:** `modules/nixos/roblox.nix`
+- **By:** Claude (Opus 5.6)
+
+## 2027-01-01 — Ollama: language model on this PC
+
+- **What:** New service `ollama` (Vulkan build, reachable only from this PC)
+  with one 9B model, about 6.6 GB. It uses graphics memory only while it
+  answers.
+- **Why:** The owner's Reddit userscript should understand wishes in plain
+  words and sort posts by them, without sending them to an online AI.
+  Vulkan instead of ROCm: tested on the RX 9070 XT, fast enough and a much
+  smaller download. Browser extensions are allowed to ask it, websites are
+  not.
+- **Files:** `modules/nixos/ollama.nix`, `modules/nixos/default.nix`,
+  `README.md`
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-30 — Ctrl + Naga side buttons keep the workspace
+
+- **What:** In Roblox, Ctrl + numpad 1-3 (the Naga's side buttons) no longer
+  switches the workspace; it only picks the hotbar slot. Workspaces switch
+  with Ctrl + the normal number row only.
+- **Why:** The owner wants the numpad to never change workspaces. Hyprland's
+  binds only listen to the number row, but the Roblox rule in xremap turns
+  numpad 1-3 into number row 1-3 and passed a held Ctrl along, so Hyprland
+  saw Ctrl+1-3. Extra Ctrl entries now release Ctrl for the key press.
+  `exact_match` was rejected: it would also stop the hotbar buttons from
+  working while Shift is held.
+- **Files:** `modules/nixos/xremap.nix`
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-30 — Bar media player controls Firefox only
+
+The media widget in the top bar (`quickshell/bar/Bar.qml`) now only looks at
+Firefox's MPRIS player (YouTube). Spotify and the phone (KDE Connect) are
+ignored there, because Spotify has its own Stream Deck keys. Before, with
+Spotify closed after a crash, the bar picked whatever player came first and a
+click seemed to do nothing.
+
+## 2026-12-28 — Open folder works again, yazi windows close at once
+
+- **What:** "Open folder" buttons (Prism Launcher's instance/mods/screenshots
+  folder and anything else using `xdg-open`) now open the folder in yazi
+  inside a kitty window. Closing that window, and the yazi file picker of
+  upload/save dialogs, no longer asks "Close OS window?".
+- **Why:** The owner said "Ordner öffnen" in Prism opened nothing, and that
+  closing such a window asks for confirmation. The default app for folders
+  is `yazi.desktop` (`Terminal=true`); `xdg-open` (xdg-utils 1.2) ignores
+  that flag on Hyprland, starts yazi without a terminal and yazi quits with
+  "Inappropriate ioctl for device". A shadowing `yazi.desktop` in
+  `~/.local/share/applications` runs it in kitty instead, so
+  `mimeapps.list` (not managed by Nix, written by apps too) stays untouched.
+  The prompt is kitty's `confirm_os_window_close = -1`, which counts yazi as
+  a running program; it is turned off only for these two kitty windows
+  (`-o confirm_os_window_close=0`), not for normal terminals, where it
+  still protects running programs (e.g. Claude sessions). No Prism setting
+  was involved and none was changed.
+- **Files:** `modules/home/yazi.nix`, `modules/home/filechooser.nix`,
+  `README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-28 — Discord: "Lautstärke angleichen" per user, Auto-Ausgleich
+
+The owner wanted to bring quiet and loud people in a call to the same
+level. Later he also wanted shouting (e.g. in a CS match) turned down and
+long quiet stretches raised by themselves, but calmly, never a voice going
+up and down. So every call user's sound now also runs through a slow
+leveller (judges ~20 s of their speech, moves only when more than 3 dB off,
+at most 0.3 dB/s and 6 dB either way) and a soft compressor for real
+shouts, inserted in Discord's own per-user Web Audio chain before their
+volume slider. It is switched in the right-click menu per person
+("Auto-Ausgleich für <name>", remembered) and as a default for everyone
+without their own setting ("Standard (alle)", on). Right-clicking a user in
+the call now has "Lautstärke angleichen": it looks at how loud that user
+was over the whole call so far (an analyser before Discord's own volume, 10
+readings a second; only moments they spoke, kept as a level histogram so
+long calls cost nothing; forgotten 5 min after they or the owner left the
+call) and sets their Discord user
+volume so their typical level hits -22 dBFS, with their loud spikes kept
+under -6 dBFS, inside Discord's 5-200 %. The slider shows the new value.
+File: `modules/home/dotfiles/vesktop/autovolume.js`, which uses Vencord's
+runtime API instead of a Vencord build. The Vesktop bridge now runs every
+script in `~/.config/vesktop/vc-renderer/` inside Discord's page and can
+reload them (`/reload-renderer`, called by a rebuild, so no restart);
+`modules/home/vesktop.nix` installs the script. An automatic leveller in
+PipeWire was tried first and dropped: the owner wanted it per user and
+visible in Discord.
+
+## 2026-12-28 — Stream Deck volume menu for every program
+
+The owner wanted to turn Spotify and Discord down on their own from the
+Stream Deck, and the apps should show it; and any other program (a game)
+too, without setting each one up. New plugin
+`dotfiles/streamcontroller/mixer` with a menu page (key top right on the
+main page): one row per program with mute, -, value, +. The rows fill
+themselves: Spotify and Discord always first, then whatever else plays
+sound right now, the whole PC last; three per page, a "next" key turns
+pages. Spotify and Discord are set through their own volume, so they show
+it: Spotify through MPRIS (`playerctl`), Discord's output volume through a
+new `/volume` endpoint in the Vesktop bridge (it sends the same action as
+Discord's slider). Other programs get their PipeWire stream volume
+(`pw-dump` + `wpctl`), which they cannot show. Registered in
+`modules/home/streamcontroller.nix`.
+
+Both menus (this one and the hearing aids menu) now clear the deck
+background when they open: the main page's Spotify cover key paints the
+cover across the whole deck, and the menus kept it behind their keys. The
+main page still shows it.
+
+## 2026-12-28 — Spotify: AI Playlists added
+
+- **What:** Spotify has a new "AI Playlists" entry (sparkle icon): an AI agent
+  that sorts, cleans up and creates playlists after a click to confirm, a
+  duplicate finder, looks like Glass, a stage mode and a New Year mode.
+  Marketplace stays.
+- **Why:** The owner asked to install github.com/ganfay/spotify-ai. Its
+  installer needs apt and a writable Spotify, so the files are built in here,
+  pinned to v0.4.3. Left out: the self-updater (downloads and runs new code
+  inside Spotify) and the ad blocker (also fakes a premium state; against
+  Spotify's terms, account risk).
+- **Files:** `modules/home/spotify.nix`, `README.md`
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-28 — Away lock: no lock when just leaning back
+
+The PC locked while the owner sat at it watching a video: leaning back in
+the chair gives a hearing aid signal of -22..-26, below the old -20 limit.
+Every real absence in the logs locked at -29..-35. Now a quick lock (60 s
+without input) needs -28 or lower; a signal of -20..-27 only locks after
+5 min without input. Changed `modules/home/away-lock.nix`.
+
+## 2026-12-28 — Hearing aids menu: wake the phone, App key always opens
+
+- **What:** `unitron` wakes a sleeping phone before each command, and the
+  menu's App key opens the app window even when the checks fail (hearing
+  aids off, app on another page).
+- **Why:** With the phone's screen off, Android pauses the app on the hidden
+  display: the menu said "App?" and nothing reacted (the first version
+  claimed it works while the phone is locked, which was only tested with the
+  screen on). The App key gave up as soon as the hearing aids were off
+  (empty battery), so the way out did not work exactly when needed.
+- **Files:** `scripts/unitron.py`, `modules/home/unitron.nix`,
+  `modules/home/dotfiles/streamcontroller/hearing-aids/README.md`
+- **By:** Claude (Opus 5.5)
+
+## 2026-12-27 — Stream Deck audio keys survive an audio restart
+
+- **What:** The Microphone and Hearing Aids plugins connect to
+  PulseAudio/PipeWire through the live socket in the shared runtime
+  directory first, instead of only the Flatpak's PULSE_SERVER mount.
+- **Why:** After pipewire-pulse restarted, the Flatpak's mount pointed at the
+  dead old socket: every audio call failed until the app was restarted. The
+  Discord-only mute was on at that moment, kept muting Vesktop's mic, and
+  could not be switched off ("I cannot unmute myself").
+- **Files:** `modules/home/dotfiles/streamcontroller/microphone/audio.py`,
+  `modules/home/dotfiles/streamcontroller/hearing-aids/bluez.py`
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-27 — Cheat Engine starts together with ARK
 
 - **What:** New module `ark-cheatengine.nix`: with

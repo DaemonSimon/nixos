@@ -14,11 +14,15 @@
 #   at the desk  -8 .. -14, sometimes dips to -22..-25 for a few seconds
 #   bathroom     -22 .. -28
 #
-# Lock (hyprlock, like SUPER+L): signal WEAK (-20) or lower for LOCK_SECONDS
-# in a row AND no input during that time; also when the connection drops
+# Lock (hyprlock, like SUPER+L): signal FAR (-28) or lower for LOCK_SECONDS
+# (60 s) in a row AND no input during that time, or WEAK (-20) or lower for
+# WEAK_LOCK_SECONDS (5 min) without input; also when the connection drops
 # after weak readings and there is no input. A video playing does not stop
-# it. Any key/mouse input resets the count. After a lock it waits until the
-# signal is back to STRONG (-16) before it can lock again. Never unlocks.
+# it. Any key/mouse input resets the count. Two levels because leaning back
+# in the chair gives -22..-26 (2026-12-28: locked at -22 while he watched a
+# video at the desk); real absences locked at -29..-35. After a lock it
+# waits until the signal is back to STRONG (-16) before it can lock again.
+# Never unlocks.
 #
 # Aids not connected to the PC (no signal at all): lock after 5 min without
 # input (BLIND_LOCK_SECONDS); the aids are taken over at login so this stays
@@ -42,6 +46,8 @@
 let
   hearingAid = "80:28:3C:E8:C5:96"; # same as in bluetooth.nix
   weak = -20;
+  far = -28;
+  weakLockSeconds = 5 * 60; # only weak, not far: maybe just leaning back
   strong = -16;
   lockSeconds = 60;
   blindLockSeconds = 5 * 60; # aids not on the PC: lock after 5 min without input
@@ -66,7 +72,7 @@ let
   script = pkgs.writeShellScript "away-lock" ''
     file=/run/bt-rssi/${hearingAid}
     date=${pkgs.coreutils}/bin/date
-    weak_since="" armed=1 last="" handed=0 blind_locked=0
+    weak_since="" far_since="" armed=1 last="" handed=0 blind_locked=0
     pidof=${pkgs.procps}/bin/pidof
 
     # seconds without keyboard/mouse input (0 while in use)
@@ -92,7 +98,7 @@ let
       # The phone then plays on the aids directly, phone-audio.nix stops
       # forwarding, PC sound goes to the silent output.
       ${pkgs.bluez}/bin/bluetoothctl disconnect ${hearingAid} >/dev/null 2>&1
-      armed=0 weak_since="" handed=1
+      armed=0 weak_since="" far_since="" handed=1
     }
 
     # Login: take the hearing aids over, so there is a signal to judge by.
@@ -122,11 +128,16 @@ let
 
       # how long the signal has been weak without a key/mouse press
       if [ "$idle" -lt 4 ]; then
-        weak_since=""                                  # in use: at the desk
+        weak_since="" far_since=""                     # in use: at the desk
       elif [ -n "$rssi" ] && [ "$rssi" -le ${toString weak} ]; then
         [ -n "$weak_since" ] || weak_since=$now
+        if [ "$rssi" -le ${toString far} ]; then
+          [ -n "$far_since" ] || far_since=$now
+        else
+          far_since=""
+        fi
       elif [ -n "$rssi" ]; then
-        weak_since=""
+        weak_since="" far_since=""
       fi
       [ -n "$rssi" ] && [ "$rssi" -ge ${toString strong} ] && [ "$armed" = 0 ] && { armed=1; echo "away-lock: back ($rssi)"; }
 
@@ -141,9 +152,12 @@ let
       fi
 
       if [ "$armed" = 1 ]; then
-        if [ -n "$weak_since" ] && [ $((now - weak_since)) -ge ${toString lockSeconds} ] \
+        if [ -n "$far_since" ] && [ $((now - far_since)) -ge ${toString lockSeconds} ] \
            && [ "$idle" -ge ${toString lockSeconds} ]; then
-          lock "signal $rssi for $((now - weak_since)) s, no input"
+          lock "signal $rssi for $((now - far_since)) s, no input"
+        elif [ -n "$weak_since" ] && [ $((now - weak_since)) -ge ${toString weakLockSeconds} ] \
+           && [ "$idle" -ge ${toString weakLockSeconds} ]; then
+          lock "signal weak ($rssi) for $((now - weak_since)) s, no input"
         elif [ -z "$rssi" ] && [ -n "$last" ] && [ "$last" -le ${toString weak} ] \
            && [ "$idle" -ge 20 ]; then
           lock "connection lost after $last, no input"

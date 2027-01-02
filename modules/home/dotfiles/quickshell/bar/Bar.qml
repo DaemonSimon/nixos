@@ -49,10 +49,11 @@ Scope {
     return ids.some(id => id && root.scratchpadApps[String(id).toLowerCase()]);
   }
 
-  // MPRIS active player (while sharing, players that might belong to the scratchpad are skipped)
+  // MPRIS active player: Firefox only (YouTube); Spotify has its own Stream Deck keys.
+  // While sharing, players that might belong to the scratchpad are skipped.
   property var activePlayer: {
-    const all = Mpris.players.values;
-    if (!all || all.length === 0) return null;
+    const all = (Mpris.players.values || []).filter(p => String(p.dbusName).startsWith("org.mpris.MediaPlayer2.firefox"));
+    if (all.length === 0) return null;
     const players = root.sharing ? all.filter(p => !root.fromScratchpad(p)) : all;
     if (players.length === 0) return null;
     for (const p of players) {

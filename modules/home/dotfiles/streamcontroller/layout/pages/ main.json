@@ -235,6 +235,25 @@
         "0": {
           "actions": [
             {
+              "id": "com_simon_Mixer::MixerMenu",
+              "settings": {}
+            }
+          ],
+          "image-control-action": 0,
+          "label-control-actions": [
+            0,
+            0,
+            0
+          ],
+          "background-control-action": 0
+        }
+      }
+    },
+    "4x1": {
+      "states": {
+        "0": {
+          "actions": [
+            {
               "id": "com_simon_HearingAids::RemoteMenu",
               "settings": {}
             }

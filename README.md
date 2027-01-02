@@ -62,6 +62,7 @@ directory.
     │   ├── star-citizen.nix  # rsi-launcher module
     │   ├── streamcontroller.nix # lets the StreamController Flatpak talk to BlueZ (hearing aids key)
     │   ├── traffic-shaping.nix # CAKE anti-ping-spike switch, toggled from the bar
+    │   ├── ollama.nix        # Ollama: language model on this PC, used by the Reddit userscript
     │   ├── users.nix         # simon, wheel + networkmanager
     │   └── xremap.nix        # evdev-level remaps
     └── home                  # imported by flake.nix, for user simon
@@ -90,18 +91,18 @@ directory.
         ├── screenshare.nix   # portal share picker + Vencord plugin HyprlandScreenShare
         ├── shell.nix
         ├── spike-tracker.nix # logs ping + own traffic every second, `spike-report`
-        ├── spotify.nix       # Spotify + Spicetify Marketplace (themes/extensions by clicking)
+        ├── spotify.nix       # Spotify + Spicetify: Marketplace (themes/extensions by clicking) + AI Playlists
         ├── streamcontroller.nix # Discord Deafen, Hearing Aids, Microphone, Clips plugins, Stream Deck layout + Store plugins after a reinstall, `streamdeck-save`
         ├── tresor.nix        # tresor-speichern / tresor-laden: encrypted private files
         ├── vesktop-activity.nix # Discord sees mouse/keyboard use outside its window (online like on Windows)
-        ├── yazi.nix
+        ├── yazi.nix          # yazi + "open folder" opens it in kitty (xdg-open fix)
         └── dotfiles/
             ├── firefox/      # userChrome.css, userContent.css, JS/ (menu.uc.js)
             ├── hypr/         # hyprland.lua, settings/, scripts/, scheme/
             ├── quickshell/   # QML shell: bar, notifications, wallpaper, osd
             ├── roblox/       # roblox.svg launcher icon
-            ├── streamcontroller/ # discord-deafen/, hearing-aids/, microphone/, clips/ plugins, layout/ (pages/, decks/)
-            └── vesktop/      # hyprland-screenshare/: Vencord plugin (native.js + plugin.js)
+            ├── streamcontroller/ # discord-deafen/, hearing-aids/, microphone/, clips/, mixer/ plugins, layout/ (pages/, decks/)
+            └── vesktop/      # hyprland-screenshare/: Vencord plugin (native.js + plugin.js); autovolume.js: "Lautstärke angleichen"
 ```
 
 `flake.nix` wires up xremap, nix-flatpak and home-manager, and passes the
@@ -413,3 +414,24 @@ after a reboot; `cat /sys/module/amdgpu/parameters/vm_update_mode` prints `3`.
 **Is it permanent?** No. It is a workaround for a suspected driver or
 firmware bug, and not proven yet. If the hang comes back anyway, remove the
 option and report the bug with the files saved in `/var/log/gpu-crash`.
+
+### "Open folder" does nothing
+
+Run `xdg-open ~` in a terminal and look for:
+
+```text
+Error: Inappropriate ioctl for device (os error 25)
+```
+
+**Cause.** The default app for folders is `yazi.desktop`, which has
+`Terminal=true`. `xdg-open` from xdg-utils 1.2 ignores that flag on desktops
+it does not know (Hyprland), so it starts yazi without a terminal, yazi
+quits at once and no window appears. Prism Launcher's "open folder" buttons
+and every other "open folder" go through `xdg-open`.
+
+**Fix.** `modules/home/yazi.nix` puts its own `yazi.desktop` into
+`~/.local/share/applications`, which wins over the package's copy. It runs
+yazi inside kitty (class `yazi`), without kitty's close prompt.
+
+**Is it permanent?** Until xdg-utils starts terminal apps by itself. Then
+the shadowing desktop file can go.

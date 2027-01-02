@@ -29,6 +29,108 @@ deleting the entry.
 
 <!-- entries -->
 
+## 2027-01-01 — Temporary phone video backup
+
+- **Where:** `~/Handy-Backup-Silvester/` (15 files, about 23 GB)
+- **What:** copies of large camera videos from the phone. The raw versions
+  were deleted on the phone after the checksums matched.
+- **Why:** safety copy while testing whether the processed videos still work
+- **Status:** left out on purpose (temporary, delete once the videos are checked)
+- **By:** Claude (Opus 5.6)
+
+## 2027-01-01 — Sober config: Discord status on
+
+- **Where:** `~/.var/app/org.vinegarhq.Sober/config/sober/config.json`
+- **What:** `discord_rpc_enabled` from `false` to `true` (same switch as in
+  Sober's settings menu). The join button stays off.
+- **Why:** Discord should show which Roblox game is being played. Also needs
+  the socket permission in `modules/nixos/roblox.nix`.
+- **Status:** in the config since 2026-12-20 (`modules/home/roblox.nix`), as a
+  starting value for a fresh install only
+- **By:** Claude (Opus 5.6)
+
+## 2027-01-01 — Model files for Ollama, downloaded ahead
+
+- **Where:** `~/.local/share/ollama-import/models` (6.2 GB), to be moved to
+  `/var/lib/private/ollama/models` before the first rebuild with
+  `modules/nixos/ollama.nix`
+- **What:** the model from that module, already downloaded
+- **Why:** the service would fetch it again at full line speed and slow down
+  everyone else at home
+- **Status:** open (after a reinstall the module downloads it by itself)
+- **By:** Claude (Opus 5.6)
+
+## 2027-01-01 — Own Firefox extension "Feed Filter for Reddit"
+
+- **Where:** source, zip and a userscript version (for Violentmonkey) in
+  `~/Claude-Projekte/reddit`. The userscript is the one in use, pasted into
+  Violentmonkey in Firefox by the owner. Source and zip are not installed.
+- **What:** adds a filter button to the Reddit home feed. The userscript also
+  sets video quality and sound and has a full screen feed with comments that
+  learns from ratings (stored only in the Violentmonkey data in Firefox).
+  It can also search other websites; their list is stored in the same place.
+- **Why:** hide posts that do not belong in the feed.
+- **Status:** open
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-29 — Own Android app "Arbeitsplan" on the phone
+
+- **Where:** on the phone (Pixel 10 Pro), package `de.arbeitsplan.app`,
+  installed over ADB with `adb install -r -g app-release.apk`. Source and
+  build files in `~/Claude-Projekte/arbeitsplan` (build with
+  `nix-shell --run './gradlew assembleRelease'`). Signed with the debug key
+  in `~/.android/debug.keystore`; without that key an update needs an
+  uninstall first.
+- **What:** app that finds photos of work schedules in the WhatsApp images,
+  reads them on the phone (no internet permission) and shows the next shift.
+  `-g` gave it access to photos.
+- **Why:** see at a glance when the next shift starts.
+- **Status:** open
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-28 — Disk cleanup: ComfyUI removed, U-Model chat only
+
+- **Where:** deleted: `~/Claude-Projekte/ComfyUI` and the `~/ComfyUI`
+  symlink, DayZ workshop mods (`steamapps/workshop/content/221100`),
+  `~/.cache/uv`, the El Capitan ISO in `~/Downloads`, the desktop trash bin,
+  seven large folders in `~/Claude-Projekte/GTA6-neu/trash/`. Changed in
+  `~/Claude-Projekte/u-model/`: `start.sh`, `gpu.sh`, `gpu-waechter.py`,
+  `update.sh`, new `.nix/python`, image generation off in
+  `webui-data/webui.db`.
+- **What:** U-Model is chat only now; its GPU guard (127.0.0.1:8091) no
+  longer uses ComfyUI's Python, port 8189 is gone. The Bildgenerator no
+  longer works; its code and the two ComfyUI workflows
+  (`Bildgenerator/comfyui-workflows/`) were kept. Savegames from the deleted
+  GTA folders are in `GTA6-neu/trash/gerettete-spielstaende-20261228/`.
+- **Why:** Disk was 95 % full; the owner no longer needs AI images. This
+  replaces the ComfyUI parts of the 2026-12-26 and 2026-12-27 entries.
+- **Status:** left out on purpose (project files and deleted data)
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-28 — macOS virtual machines deleted
+
+- **Where:** `~/VMs/macos-sequoia`, `~/VMs/macos-tahoe` and their `.conf` files
+- **What:** Both quickemu macOS VMs deleted (about 30 GB). quickemu itself
+  stays installed (`modules/nixos/quickemu.nix`).
+- **Why:** Disk was 95 % full, the owner no longer needs them.
+- **Status:** left out on purpose (deleted data)
+- **By:** Claude (Opus 5.6)
+
+## 2026-12-28 — GTA6-neu: Suspect test setup and cheat mod update
+
+- **Where:** `~/Claude-Projekte/GTA6-neu/suspect-test/` (new: source, builds,
+  own Wine prefix copy, save copies, start scripts), and
+  `~/Claude-Projekte/GTA6-neu/pengvin-test/mods-cheats/` (mods rebuilt and
+  replaced), `pengvin-test/mod-quellen/` (catalog fast-forwarded, NSFWear
+  updated, Villain Wear upstream cloned), backup in
+  `~/Claude-Projekte/GTA6-neu/trash/mods-backup-20261228/`
+- **What:** Suspect (Classic and Native) built from source for a test; cheat
+  mods updated to newer versions; Villain Wear setting `nsfw = on` in the
+  cheat mods' data folder.
+- **Why:** Trying a new engine and keeping the cheat mods current.
+- **Status:** left out on purpose (project folder, see 2026-12-21 entry)
+- **By:** Claude (Opus 5.5)
+
 ## 2026-12-27 — Strata engine and Control downloaded outside Nix
 
 - **Where:** `~/Claude-Projekte/u-model/strata-engine/` (AMD engine

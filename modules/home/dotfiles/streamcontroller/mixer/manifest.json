@@ -1,0 +1,13 @@
+{
+    "version": "1.0.0",
+    "thumbnail": "assets/info.png",
+    "id": "com_simon_Mixer",
+    "name": "Mixer",
+    "author": "simon",
+    "github": "https://github.com/StreamController/PluginTemplate",
+    "description": "A menu page that sets the volume of Spotify, Discord and the whole PC. Spotify and Discord are set through their own volume, so the apps show the new value.",
+    "short-description": "Volume menu for Spotify, Discord and the PC",
+    "tags": ["Utility"],
+    "minimum-version": "1.0.0",
+    "app-version": "1.0.0"
+}

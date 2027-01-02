@@ -132,7 +132,28 @@ def find_display(serial):
     return found[0]
 
 
+def awake(serial):
+    _, out = adb(serial, "shell", "dumpsys", "power")
+    return "mWakefulness=Awake" in out
+
+
+def ensure_awake(serial):
+    """A sleeping phone pauses the app on the hidden display (black screen,
+    nothing reacts), so wake it first; its own screen lights up briefly."""
+    if awake(serial):
+        return
+    for key in ("KEYCODE_WAKEUP", "KEYCODE_WAKEUP", "KEYCODE_POWER"):
+        adb(serial, "shell", "input", "keyevent", key)
+        for _ in range(6):
+            time.sleep(0.5)
+            if awake(serial):
+                time.sleep(1)   # let the app resume
+                return
+    raise Fail("Handy schläft", "Handy einmal entsperren, dann nochmal")
+
+
 def ensure_display(serial):
+    ensure_awake(serial)
     display = find_display(serial)
     if display:
         return display
@@ -274,7 +295,11 @@ def cmd_mute(serial, which):
 
 
 def cmd_show(serial):
-    (display, _), _ = ensure_app(serial)
+    """Show the app in a window. Works also when the checks fail (hearing
+    aids off, app on another page): it is the way out for everything."""
+    display, _ = ensure_display(serial)
+    if not app_on(serial, display):
+        adb(serial, "shell", "am", "start", "--display", display, "-n", ACTIVITY)
     subprocess.Popen(["scrcpy", "-s", serial, f"--display-id={display}",
                       "--no-audio", "--window-title=Unitron Remote Plus"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

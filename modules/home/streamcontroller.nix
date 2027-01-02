@@ -1,7 +1,7 @@
 # modules/home/streamcontroller.nix
 #
 # Installs our own StreamController plugins ("Discord Deafen", "Hearing
-# Aids", "Microphone", "Clips"), and brings back the Stream Deck layout after a reinstall.
+# Aids", "Microphone", "Clips", "Mixer"), and brings back the Stream Deck layout after a reinstall.
 # Hearing Aids also needs BlueZ access for the Flatpak, granted in
 # modules/nixos/streamcontroller.nix.
 #
@@ -31,6 +31,7 @@ let
     { id = "com_simon_HearingAids"; src = ./dotfiles/streamcontroller/hearing-aids; }
     { id = "com_simon_Microphone"; src = ./dotfiles/streamcontroller/microphone; }
     { id = "com_simon_Clips"; src = ./dotfiles/streamcontroller/clips; }
+    { id = "com_simon_Mixer"; src = ./dotfiles/streamcontroller/mixer; }
   ];
 
   layoutSource = ./dotfiles/streamcontroller/layout;

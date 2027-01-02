@@ -1,7 +1,9 @@
 # modules/home/unitron.nix
 # Hearing aids remote control from the PC: drives the Unitron "Remote Plus"
 # app on the phone over ADB, hidden on a virtual display (nothing shows on
-# the phone, works while it is locked). Code and details: scripts/unitron.py.
+# the phone). The phone must be awake: asleep (screen off) Android pauses
+# the app, so `unitron` wakes it first (its screen lights up briefly).
+# Code and details: scripts/unitron.py.
 #
 #   unitron status | step L|R|B +1|-1 | mute L|R|all | show
 #   unitron-display   user service holding the hidden display; started on

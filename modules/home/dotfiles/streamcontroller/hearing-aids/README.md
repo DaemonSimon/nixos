@@ -64,7 +64,9 @@ The key with three sliders (main page, top right) opens the page
   `Nicht gesetzt` (app did not react). Press it to check again.
 - A failed press blinks that key red twice with the reason.
 - `App` opens the app in a window on the PC, for everything else (bass,
-  treble, programs).
+  treble, programs), also when the checks fail.
+- A sleeping phone is woken first (its screen lights up briefly): asleep,
+  Android pauses the hidden app. `Handy schläft` = waking did not work.
 - Back by itself after 2 minutes without a press.
 
 All menu keys are the same action (`RemoteKey`); its `role` setting in

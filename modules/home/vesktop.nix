@@ -2,6 +2,8 @@
 #
 # Keeps the mute/deafen bridge alive inside Vesktop's Vencord install.
 # (The bridge also has /active, used by vesktop-activity.nix.)
+# Also installs the scripts the bridge runs inside Discord's page
+# (dotfiles/vesktop/: "Lautstärke angleichen" per call user).
 #
 # Vencord's own updater rewrites vencord-custom/vencordDesktopMain.js every time
 # it updates, which throws away the bridge we append to it. So we (1) re-append
@@ -100,6 +102,15 @@ let
 in
 {
   home.packages = [ vesktopWrapped ];
+
+  # Scripts the bridge runs inside Discord's page (see vencord-bridge.js):
+  # "Lautstärke angleichen" in a call user's right-click menu.
+  xdg.configFile."vesktop/vc-renderer/autovolume.js".source = ./dotfiles/vesktop/autovolume.js;
+
+  # A running Vesktop picks up changed scripts at once, no restart.
+  home.activation.reloadVesktopRenderer = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${pkgs.curl}/bin/curl -s -m 3 http://127.0.0.1:6459/reload-renderer >/dev/null || true
+  '';
 
   # Re-append the bridge as soon as Vencord's updater rewrites the file.
   systemd.user.services.vesktop-bridge-fix = {

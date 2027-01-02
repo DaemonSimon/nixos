@@ -61,6 +61,14 @@ class RemoteKey(ActionBase):
 
     def on_ready(self) -> None:
         self.plugin_base.prepare_action_defaults(self)
+        if self.role == "back":
+            # No Spotify cover behind the menu (same as mixer/actions/MixerKey:
+            # the main page's cover key paints the whole deck background,
+            # which a page without its own background would keep).
+            try:
+                self.deck_controller.load_background(self.page, force_reload=True)
+            except Exception as error:
+                logger.error(f"Hearing remote: clearing the background failed: {error}")
         self._drawn = None
         self._draw()
 

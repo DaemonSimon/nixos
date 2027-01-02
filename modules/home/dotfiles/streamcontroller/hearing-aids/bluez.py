@@ -8,10 +8,25 @@ the aids' output (pulsectl, ships with the app). Connecting itself is done
 by the host script, see host.py. Calls block; run them in a worker thread.
 """
 
+import os
 import threading
 
 import dbus
 import pulsectl
+
+
+def connect(client: str):
+    """PulseAudio connection that survives audio restarts (same as
+    microphone/audio.py): the Flatpak's /run/flatpak/pulse/native mount
+    keeps pointing at the old socket after pipewire-pulse restarts, the
+    shared runtime directory has the live one."""
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/run/user/1000"), "pulse", "native")
+    if os.path.exists(path):
+        try:
+            return pulsectl.Pulse(client, server=f"unix:{path}")
+        except pulsectl.PulseError:
+            pass
+    return pulsectl.Pulse(client)
 
 BLUEZ = "org.bluez"
 ADAPTER_IFACE = "org.bluez.Adapter1"
@@ -84,7 +99,7 @@ def _has_sink(address: str) -> bool:
     """True when PipeWire has an output for this device (= real sound)."""
     prefix = "bluez_output." + address.replace(":", "_").upper()
     try:
-        with pulsectl.Pulse("streamdeck-hearing-aids") as pulse:
+        with connect("streamdeck-hearing-aids") as pulse:
             return any(s.name.upper().startswith(prefix) for s in pulse.sink_list())
     except Exception:
         return False

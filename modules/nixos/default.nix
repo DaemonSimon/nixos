@@ -27,5 +27,6 @@
     ./kdeconnect.nix
     ./filechooser.nix
     ./traffic-shaping.nix
+    ./ollama.nix
   ];
 }

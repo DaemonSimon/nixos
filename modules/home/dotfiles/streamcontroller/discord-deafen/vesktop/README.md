@@ -31,6 +31,18 @@ Bound to `127.0.0.1:6459` (loopback only):
 | `GET /ping`  | returns `pong` when the bridge is alive       |
 | `GET /mute`  | toggles mute, returns the clicked button name |
 | `GET /deafen`| toggles deafen, returns the clicked button name |
+| `GET /state` | JSON `{"mute", "deafen"}` read from the same buttons |
+| `GET /active`| tells Discord the user is at the computer (vesktop-activity.nix) |
+| `GET /volume[?set=N]` | Discord's output volume 0-200, read or set (Stream Deck volume menu) |
+| `GET /reload-renderer` | runs the renderer scripts again (see below) |
+
+## Renderer scripts
+
+Every `*.js` in `~/.config/vesktop/vc-renderer/` runs inside Discord's page
+each time it has loaded, and again on `/reload-renderer` (a rebuild calls it,
+so changes apply without restarting Vesktop). `modules/home/vesktop.nix`
+puts `modules/home/dotfiles/vesktop/autovolume.js` there: "Lautstärke
+angleichen" in a call user's right-click menu.
 
 ```bash
 curl http://127.0.0.1:6459/ping
